@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
 import { toast } from "react-toastify";
-import Swal from "sweetalert2";
 import { Eye, EyeOff, ImagePlus, Loader2, Pencil, Plus, Trash2 } from "lucide-react";
 import { createBanner, deleteBanner, listAllBanners, updateBanner } from "../../api/banner";
 import { listProduct } from "../../api/product";
 import { uploadFiles } from "../../api/uploadfile";
 import { removeFiles } from "../../api/removefile";
+import useConfirm from "../../hooks/useConfirm";
 import { resizeImage } from "../../utils/resizeImage";
 import { priceFormat } from "../../utils/number";
 import { MAX_PER_DAY } from "../../utils/dailyBanners";
@@ -173,6 +173,7 @@ const BannerForm = ({ editing, products, onSaved, onCancel }) => {
 
 // หลังร้าน › แบนเนอร์หน้าแรก
 const Banners = () => {
+  const [confirm, confirmDialog] = useConfirm();
   const [banners, setBanners] = useState([]);
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -206,16 +207,7 @@ const Banners = () => {
   };
 
   const remove = async (banner) => {
-    const ok = await Swal.fire({
-      title: "ลบแบนเนอร์นี้?",
-      text: banner.title,
-      icon: "warning",
-      showCancelButton: true,
-      confirmButtonColor: "#dc2626",
-      confirmButtonText: "ลบ",
-      cancelButtonText: "ยกเลิก",
-    });
-    if (!ok.isConfirmed) return;
+    if (!(await confirm({ title: "ลบแบนเนอร์นี้?", text: banner.title }))) return;
     try {
       await deleteBanner(banner.id);
       setBanners((list) => list.filter((b) => b.id !== banner.id));
@@ -299,6 +291,7 @@ const Banners = () => {
           ))}
         </div>
       )}
+      {confirmDialog}
     </div>
   );
 };

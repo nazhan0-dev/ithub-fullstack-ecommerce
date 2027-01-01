@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { toast } from "react-toastify";
-import Swal from "sweetalert2";
 import { ImageOff, Pencil, Plus, Search, Trash2, X } from "lucide-react";
 import useEcomStore from "../../store/ecom-store";
 import { createProduct, deleteProduct } from "../../api/product";
+import useConfirm from "../../hooks/useConfirm";
 import { priceFormat } from "../../utils/number";
 import { dateFormat } from "../../utils/dateformat";
 import ProductForm from "../../components/admin/ProductForm";
@@ -30,6 +30,7 @@ const StockPill = ({ item }) => {
 };
 
 const Product = () => {
+  const [confirm, confirmDialog] = useConfirm();
   const getProduct = useEcomStore((state) => state.getProduct);
   const products = useEcomStore((state) => state.products);
   const categories = useEcomStore((state) => state.categories);
@@ -73,16 +74,7 @@ const Product = () => {
   };
 
   const handleDelete = async (item) => {
-    const result = await Swal.fire({
-      title: "ยืนยันการลบ?",
-      text: `"${item.title}" จะถูกลบถาวร`,
-      icon: "warning",
-      showCancelButton: true,
-      confirmButtonColor: "#dc2626",
-      confirmButtonText: "ลบเลย",
-      cancelButtonText: "ยกเลิก",
-    });
-    if (!result.isConfirmed) return;
+    if (!(await confirm({ title: "ลบสินค้านี้?", text: `"${item.title}" จะถูกลบถาวร` }))) return;
     try {
       await deleteProduct(item.id);
       toast.success("ลบสินค้าเรียบร้อย");
@@ -274,6 +266,7 @@ const Product = () => {
           <p className="py-12 text-center text-sm text-muted-foreground">ไม่พบสินค้า</p>
         )}
       </Panel>
+      {confirmDialog}
     </div>
   );
 };

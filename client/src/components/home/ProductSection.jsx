@@ -1,10 +1,15 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { SwiperSlide } from "swiper/react";
+import { Navigation, Pagination } from "swiper/modules";
+import { Swiper, SwiperSlide } from "swiper/react";
+import "swiper/css";
+import "swiper/css/navigation";
+import "swiper/css/pagination";
 import { ArrowRight } from "lucide-react";
 import { listProductBy } from "../../api/product";
 import ProductCard from "../card/ProductCard";
-import SwiperShowProduct from "../../utils/SwiperShowProduct";
+
+const BREAKPOINTS = { 640: { slidesPerView: 3 }, 1024: { slidesPerView: 4 }, 1280: { slidesPerView: 5 } };
 
 // ส่วนแสดงสินค้าบนหน้าแรก (ใช้ร่วมกันทั้ง "ขายดี" และ "สินค้าใหม่")
 const ProductSection = ({ title, subtitle, sort, order = "desc", limit = 12 }) => {
@@ -44,13 +49,21 @@ const ProductSection = ({ title, subtitle, sort, order = "desc", limit = 12 }) =
           ยังไม่มีสินค้า
         </p>
       ) : (
-        <SwiperShowProduct>
+        <Swiper
+          modules={[Pagination, Navigation]}
+          pagination={{ clickable: true }}
+          navigation
+          spaceBetween={16}
+          slidesPerView={2}
+          breakpoints={BREAKPOINTS}
+          className="product-swiper"
+        >
           {data.map((el, i) => (
             <SwiperSlide key={el.id} className="!h-auto">
               <ProductCard item={el} index={i} />
             </SwiperSlide>
           ))}
-        </SwiperShowProduct>
+        </Swiper>
       )}
     </section>
   );

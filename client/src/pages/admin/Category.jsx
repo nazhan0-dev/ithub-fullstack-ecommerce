@@ -1,13 +1,14 @@
 import { useEffect, useState } from "react";
 import { toast } from "react-toastify";
-import Swal from "sweetalert2";
 import { Plus, Tags, Trash2 } from "lucide-react";
 import useEcomStore from "../../store/ecom-store";
 import { createCategory, removeCategory } from "../../api/category";
+import useConfirm from "../../hooks/useConfirm";
 import { PageHeader, Panel, inputClass } from "../../components/admin/AdminUI";
 import { Button } from "@/components/ui/button";
 
 const Category = () => {
+  const [confirm, confirmDialog] = useConfirm();
   const categories = useEcomStore((state) => state.categories);
   const getCategory = useEcomStore((state) => state.getCategory);
   const [name, setName] = useState("");
@@ -35,15 +36,7 @@ const Category = () => {
   };
 
   const handleRemove = async (item) => {
-    const result = await Swal.fire({
-      title: `ลบหมวดหมู่ "${item.name}"?`,
-      icon: "warning",
-      showCancelButton: true,
-      confirmButtonColor: "#dc2626",
-      confirmButtonText: "ลบ",
-      cancelButtonText: "ยกเลิก",
-    });
-    if (!result.isConfirmed) return;
+    if (!(await confirm({ title: `ลบหมวดหมู่ "${item.name}"?` }))) return;
     try {
       await removeCategory(item.id);
       toast.success(`ลบ ${item.name} เรียบร้อย`);
@@ -95,6 +88,7 @@ const Category = () => {
           </div>
         )}
       </Panel>
+      {confirmDialog}
     </div>
   );
 };

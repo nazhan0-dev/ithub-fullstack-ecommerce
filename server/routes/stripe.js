@@ -1,12 +1,8 @@
 const express = require('express')
-// import middlewares
-const {authCheck} = require('../middlewares/authCheck')
 const router = express.Router()
-// import controller
-const {payment} = require('../controllers/stripe')
+const { authCheck } = require('../middlewares/authCheck')
+const { payment } = require('../controllers/stripe')
 
-
-router.post('/user/create-payment-intent',authCheck,payment)
-
+router.post('/user/create-payment-intent', authCheck, payment)
 
 module.exports = router

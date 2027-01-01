@@ -1,16 +1,20 @@
 // โหลดค่าจาก .env (Node 20.12+)
-try { process.loadEnvFile(require('path').join(__dirname, '.env')) } catch { console.warn("ไม่พบไฟล์ .env") }
-
-// step 1 import express
-const express = require('express')
-const app = express()
-const morgan = require('morgan')
+// ต้องอยู่ก่อน require อื่น เพราะ config/ อ่านค่าตอนถูกโหลด
 const path = require('path')
-const {readdirSync} = require('fs')
+try {
+    process.loadEnvFile(path.join(__dirname, '.env'))
+} catch {
+    console.warn('ไม่พบไฟล์ .env')
+}
+
+const { readdirSync } = require('fs')
+const express = require('express')
+const morgan = require('morgan')
 const cors = require('cors')
 const cookieParser = require('cookie-parser')
 const { webhook } = require('./controllers/stripeWebhook')
 
+const app = express()
 const PORT = process.env.PORT || 8000
 // หน้าเว็บที่อนุญาตให้เรียก API: CLIENT_URL คั่นหลายที่ด้วย , เช่น "https://shop.com,https://www.shop.com"
 // เทียบแบบตรงทั้งค่า (ไม่ใช่ขึ้นต้นด้วย/มีคำนี้) — ตัดช่องว่างและ / ท้ายออกให้ตรงกับ header Origin ของเบราว์เซอร์
@@ -24,7 +28,6 @@ const isAllowedOrigin = (origin) => allowedOrigins.includes(origin)
 // (ใช้จำกัดการเดารหัสผ่านต่อ IP) — ไม่ได้อยู่หลัง proxy ห้ามเปิด ไม่อย่างนั้นปลอม IP ผ่าน header ได้
 if (process.env.TRUST_PROXY === 'true') app.set('trust proxy', 1)
 
-// middleware
 app.use(morgan(process.env.NODE_ENV === 'test' ? 'tiny' : 'dev'))
 
 // Stripe webhook ต้องได้ body ดิบไว้ตรวจลายเซ็น -> ต่อไว้ก่อน express.json
@@ -60,11 +63,12 @@ app.use((req, res, next) => {
     next()
 })
 
+// โหลดทุกไฟล์ใน routes/
 const routesDir = path.join(__dirname, 'routes')
-readdirSync(routesDir)
-.map((c)=>app.use('/api',require(path.join(routesDir, c))))
+readdirSync(routesDir).forEach((file) => app.use('/api', require(path.join(routesDir, file))))
 
 // แปลงข้อผิดพลาดจากการอ่าน body (JSON ผิดรูปแบบ, ใหญ่เกิน) เป็น JSON แทนหน้า HTML ของ Express
+// (ต้องมี next ครบ 4 ตัว Express ถึงจะรู้ว่าเป็นตัวจัดการข้อผิดพลาด)
 app.use((err, req, res, next) => {
     if (err.type === 'entity.too.large') {
         return res.status(413).json({ message: 'ข้อมูลที่ส่งมีขนาดใหญ่เกินไป' })
@@ -76,6 +80,4 @@ app.use((err, req, res, next) => {
     res.status(err.status || 500).json({ message: 'Server Error' })
 })
 
-// step 2 start server
-app.listen(PORT,
-    ()=>console.log(`Server is running on port ${PORT}`))
+app.listen(PORT, () => console.log(`Server is running on port ${PORT}`))

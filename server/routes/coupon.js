@@ -1,12 +1,13 @@
 const express = require('express')
 const router = express.Router()
 const { idParam } = require('../config/validate')
-router.param('id', idParam)
 const { authCheck, adminCheck } = require('../middlewares/authCheck')
 const {
     applyCoupon, removeCoupon, listCoupons, createCoupon, updateCoupon, deleteCoupon,
     listAvailable, listCenter, collect, myCoupons,
 } = require('../controllers/coupon')
+
+router.param('id', idParam)
 
 // ลูกค้า: ใส่/ถอดโค้ดส่วนลดกับตะกร้า
 router.post('/user/cart/coupon', authCheck, applyCoupon)

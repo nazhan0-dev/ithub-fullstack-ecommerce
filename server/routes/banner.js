@@ -1,9 +1,10 @@
 const express = require('express')
 const router = express.Router()
 const { idParam } = require('../config/validate')
-router.param('id', idParam)
 const { authCheck, adminCheck } = require('../middlewares/authCheck')
 const { listActive, listAll, create, update, remove } = require('../controllers/banner')
+
+router.param('id', idParam)
 
 // แบนเนอร์หน้าแรก
 router.get('/banners', listActive)

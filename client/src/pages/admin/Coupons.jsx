@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { toast } from "react-toastify";
-import Swal from "sweetalert2";
 import { Copy, Pencil, Plus, Power, TicketPercent, Trash2 } from "lucide-react";
 import { createCoupon, deleteCoupon, listCoupons, updateCoupon } from "../../api/coupon";
+import useConfirm from "../../hooks/useConfirm";
 import { priceFormat } from "../../utils/number";
 import { dateFormat } from "../../utils/dateformat";
 import { FieldLabel, PageHeader, Panel, inputClass } from "../../components/admin/AdminUI";
@@ -168,6 +168,7 @@ const CouponForm = ({ editing, onSaved, onCancel }) => {
 
 // หลังร้าน › คูปองส่วนลด
 const Coupons = () => {
+  const [confirm, confirmDialog] = useConfirm();
   const [coupons, setCoupons] = useState([]);
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState(null); // null = ปิดฟอร์ม, "new" = สร้าง, object = แก้ไข
@@ -197,16 +198,10 @@ const Coupons = () => {
   };
 
   const remove = async (c) => {
-    const ok = await Swal.fire({
+    if (!(await confirm({
       title: `ลบคูปอง ${c.code}?`,
       text: c.used > 0 ? `มีการใช้ไปแล้ว ${c.used} ครั้ง — คำสั่งซื้อเดิมยังเก็บส่วนลดไว้` : "",
-      icon: "warning",
-      showCancelButton: true,
-      confirmButtonColor: "#dc2626",
-      confirmButtonText: "ลบ",
-      cancelButtonText: "ยกเลิก",
-    });
-    if (!ok.isConfirmed) return;
+    }))) return;
     try {
       await deleteCoupon(c.id);
       setCoupons((list) => list.filter((x) => x.id !== c.id));
@@ -322,6 +317,7 @@ const Coupons = () => {
           })}
         </div>
       )}
+      {confirmDialog}
     </div>
   );
 };
