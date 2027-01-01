@@ -301,6 +301,7 @@ mysqldump -u root -p --no-data --skip-comments ecom > server/db/schema.sql
 | `server/` | `npm test` | รันเทสต์ทั้งหมด (ต้องตั้ง `TEST_DATABASE_URL` ดูหัวข้อ [การทดสอบ](#การทดสอบ)) |
 | `server/` | `npm run test:unit` | เฉพาะ unit test (ไม่ต้องมีฐานข้อมูล) |
 | `server/` | `npm run test:api` | เฉพาะ API test |
+| `server/` | `npm run test:uat` | UAT: เปิดเบราว์เซอร์ใช้งานร้านจริงทุกขั้นตอน แล้วเขียนรายงานลง [`docs/UAT.md`](docs/UAT.md) |
 | `client/` | `npm run dev` | รันหน้าเว็บโหมดพัฒนา |
 | `client/` | `npm run build` | build สำหรับใช้งานจริง (ผลลัพธ์อยู่ใน `client/dist`) |
 | `client/` | `npm run lint` | ตรวจโค้ดด้วย ESLint |
@@ -336,7 +337,19 @@ $env:TEST_DATABASE_URL="mysql://root:password@localhost:3306/ecom_test"; npm tes
 | ผู้ใช้ / คำสั่งซื้อ / แจ้งเตือน | ระงับบัญชีมีผลทันที, เปลี่ยนสิทธิ์, เห็นเฉพาะออเดอร์ตัวเอง, ลูกค้าหรือ admin ยกเลิกแล้วคืนเงินและสต็อกครั้งเดียว (กดพร้อมกันก็ตาม), Stripe คืนเงินไม่ผ่านแล้วทุกอย่างคงเดิม, แจ้งเตือนสถานะและของเข้า, รายการโปรด |
 | คูปอง / แบนเนอร์ | สร้าง แก้ ปิด ลบ, เก็บคูปอง, เพดานส่วนลด, จำกัดจำนวนครั้ง, คูปองถูกปิดหลังใส่ตะกร้า, เปลี่ยนรูปแล้วลบรูปเก่า |
 
-ผลล่าสุด: **93 เทสต์ ผ่านทั้งหมด** (unit 8 + API 85)
+ผลล่าสุด: **94 เทสต์ ผ่านทั้งหมด** (unit 8 + API 86)
+
+### UAT (ทดสอบแบบผู้ใช้จริง)
+
+`npm run test:uat` build หน้าเว็บ เปิด Chrome (หรือ Edge) ที่มีในเครื่อง แล้วสมัคร ค้นหา ใส่ตะกร้า จ่ายเงิน ยกเลิก และจัดการหลังร้านทีละขั้น ทั้งจอคอมและมือถือ ใช้ฐานข้อมูลที่ลงท้ายด้วย `_test` และ Stripe/Cloudinary จำลองเหมือน API test
+
+```powershell
+$env:TEST_DATABASE_URL="mysql://root:password@localhost:3306/ecom_uat_test"; npm run test:uat
+npm run test:uat -- C31 A04        # เฉพาะบางกรณี (ไม่เขียนทับรายงาน)
+$env:UAT_HEADED="1"                # ดูเบราว์เซอร์ทำงาน
+```
+
+ผลล่าสุด: **53 กรณี 143 ขั้นตอน ผ่านทั้งหมด** รายละเอียดทุกขั้นตอน ข้อบกพร่องที่พบ และรายการที่ต้องลองกับ Stripe/Cloudinary จริง อยู่ใน [`docs/UAT.md`](docs/UAT.md) ถ้าไม่ผ่าน ภาพหน้าจอจะอยู่ใน `server/tests/uat/failures/`
 
 ## โครงสร้างโปรเจกต์
 
@@ -354,7 +367,7 @@ client/
       product/            เวทีรูปสินค้าในหน้ารายละเอียด
       auth/               แผงภาพ ช่องกรอก และเช็กลิสต์รหัสผ่านของหน้าเข้าสู่ระบบ
       ui/                 คอมโพเนนต์ shadcn/ui
-    hooks/                useMediaQuery (ขนาดจอ), useConfirm (กล่องยืนยันการลบ)
+    hooks/                useMediaQuery (ขนาดจอ), useConfirm (กล่องยืนยันการลบ), useGoToLogin (ไป login แล้วกลับหน้าเดิม)
     layouts/              Layout หน้าร้าน / สมาชิก / admin / หน้าเข้าสู่ระบบ (AuthLayout)
     pages/                หน้าเว็บ (หน้าร้าน, auth, user, admin)
     routes/               เส้นทาง และการตรวจสิทธิ์ (ProtectRoute)
@@ -371,6 +384,7 @@ server/
     migrations/           SQL สำหรับอัปเดตฐานข้อมูลรุ่นเก่า
     seed.js               สร้างบัญชี admin
   tests/                  unit test, API test (api = ตามขั้นตอนใช้งาน, routes = ครบทุกเส้น), Stripe/Cloudinary จำลอง (helpers.js)
+    uat/                  UAT ด้วยเบราว์เซอร์จริง: customer.js, admin.js (กรณีทดสอบ), run.js (รันและเขียนรายงาน)
   backup/                 ไฟล์สำรองฐานข้อมูล (ไม่ถูก commit)
   server.js               จุดเริ่มต้นของ API
 ```

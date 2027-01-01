@@ -9,7 +9,8 @@
     "seed": "node db/seed.js",
     "test": "node --test --test-concurrency=1 tests/unit.test.js tests/api.test.js tests/routes.test.js",
     "test:unit": "node --test tests/unit.test.js",
-    "test:api": "node --test --test-concurrency=1 tests/api.test.js tests/routes.test.js"
+    "test:api": "node --test --test-concurrency=1 tests/api.test.js tests/routes.test.js",
+    "test:uat": "node tests/uat/run.js"
   },
   "keywords": [],
   "author": "",
@@ -27,6 +28,7 @@
     "stripe": "^22.2.0"
   },
   "devDependencies": {
-    "nodemon": "^3.1.14"
+    "nodemon": "^3.1.14",
+    "playwright-core": "^1.66.1"
   }
 }

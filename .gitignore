@@ -41,3 +41,6 @@ backup/
 
 # ---------- Uploads ----------
 uploads/
+
+# ---------- Tests ----------
+server/tests/uat/failures/
