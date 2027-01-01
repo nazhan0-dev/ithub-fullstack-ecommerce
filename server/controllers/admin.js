@@ -51,13 +51,13 @@ exports.changeOrderStatus = async (req, res) => {
 exports.getOrderAdmin = async (req, res) => {
     try {
         const orders = await query(
-            `SELECT o.*, u.email AS _email, u.address AS _address
+            `SELECT o.*, u.email AS _email
              FROM \`order\` o JOIN user u ON u.id = o.orderedById
              ORDER BY o.id`
         )
-        const shaped = orders.map(({ _email, _address, ...o }) => ({
+        const shaped = orders.map(({ _email, ...o }) => ({
             ...o,
-            orderedBy: { id: o.orderedById, email: _email, address: _address },
+            orderedBy: { id: o.orderedById, email: _email },
         }))
         res.json(await withLineItems(shaped, 'productonorder', 'orderId'))
     } catch (error) {

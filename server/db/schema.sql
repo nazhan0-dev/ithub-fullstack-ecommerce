@@ -67,6 +67,7 @@ CREATE TABLE IF NOT EXISTS `order` (
   `createdAt` datetime(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
   `updatedAt` datetime(3) NOT NULL,
   `orderedById` int NOT NULL,
+  `address` varchar(191) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'ที่อยู่จัดส่ง ณ ตอนสั่งซื้อ',
   `stripePayment` varchar(191) COLLATE utf8mb4_unicode_ci NOT NULL,
   `amount` int NOT NULL COMMENT 'ยอดที่ Stripe ตัดจริง หน่วยสตางค์',
   `status` varchar(191) COLLATE utf8mb4_unicode_ci NOT NULL,

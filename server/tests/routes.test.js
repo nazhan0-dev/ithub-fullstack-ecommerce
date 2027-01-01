@@ -200,6 +200,23 @@ describe('IT Hub API รายเส้น', { skip: !DB && 'ตั้ง TEST_D
             assert.equal(edited.category, null)
             assert.deepEqual(edited.images.map((i) => i.public_id), ['k3'])
         })
+        test('มีคนซื้อระหว่างที่ admin เปิดฟอร์มค้างไว้ -> ไม่เขียนสต็อกทับ', async () => {
+            const p = await newProduct({ quantity: 10 })
+            await buy(await newUser(), p, 3)
+            const save = (extra) => admin.put(`/api/product/${p.id}`, { ...productBody({ title: p.title, quantity: 10 }), quantityBefore: 10, ...extra })
+            const stock = async () => (await ok(client().get(`/api/product/${p.id}`))).quantity
+
+            await ok(save({ price: 555 })) // ไม่ได้แก้จำนวน -> บันทึกราคา สต็อกคงที่ขายไปแล้ว
+            assert.equal(await stock(), 7)
+            const conflict = await save({ quantity: 50, price: 777 }) // แก้จำนวนจากเลขเก่า -> ให้ตรวจก่อน
+            assert.equal(conflict.status, 409)
+            assert.equal(conflict.data.quantity, 7)
+            const after = await ok(client().get(`/api/product/${p.id}`))
+            assert.deepEqual([after.quantity, after.price], [7, 555])
+            await ok(save({ quantity: 50, quantityBefore: 7 }))
+            assert.equal(await stock(), 50)
+            await fails(save({ quantityBefore: 'x' }), 400)
+        })
         test('ข้อมูลไม่ถูกต้อง -> 400 ทั้งเพิ่มและแก้ไข', async () => {
             const p = await newProduct()
             const bad = [
@@ -342,6 +359,14 @@ describe('IT Hub API รายเส้น', { skip: !DB && 'ตั้ง TEST_D
     })
 
     describe('คำสั่งซื้อ', () => {
+        test('เปลี่ยนที่อยู่หลังสั่งซื้อ -> คำสั่งซื้อเดิมยังส่งที่เดิม', async () => {
+            const c = await newUser()
+            await ok(c.post('/api/user/address', { address: 'บ้านเก่า' }))
+            const order = await buy(c, await newProduct())
+            await ok(c.post('/api/user/address', { address: 'บ้านใหม่' }))
+            assert.equal((await ok(c.get('/api/user/order'))).orders[0].address, 'บ้านเก่า')
+            assert.equal((await ok(admin.get('/api/admin/orders'))).find((o) => o.id === order.id).address, 'บ้านเก่า')
+        })
         test('ลูกค้าเห็นเฉพาะของตัวเอง admin เห็นทั้งหมด', async () => {
             const [a, b] = [await newUser(), await newUser()]
             const p = await newProduct()

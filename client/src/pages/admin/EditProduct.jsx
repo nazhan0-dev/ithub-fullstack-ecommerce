@@ -14,6 +14,7 @@ const EditProduct = () => {
 
   const [form, setForm] = useState(emptyProduct);
   const [savedIds, setSavedIds] = useState([]); // รูปที่บันทึกไว้เดิม
+  const [quantityBefore, setQuantityBefore] = useState(null); // สต็อกตอนเปิดฟอร์ม ให้ server ตรวจว่ามีคนซื้อไประหว่างแก้ไหม
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
 
@@ -22,6 +23,7 @@ const EditProduct = () => {
       .then((res) => {
         const images = res.data.images || [];
         setSavedIds(images.map((i) => i.public_id));
+        setQuantityBefore(res.data.quantity);
         setForm({ ...emptyProduct, ...res.data, categoryId: res.data.categoryId ?? "", images });
       })
       .catch((err) => {
@@ -44,13 +46,14 @@ const EditProduct = () => {
     e.preventDefault();
     setSubmitting(true);
     try {
-      await updateProduct(id, form);
+      await updateProduct(id, { ...form, quantityBefore });
       removeUnused(savedIds.filter((saved) => !formIds.includes(saved)));
       toast.success("บันทึกการแก้ไขเรียบร้อย");
       navigate("/admin/product");
     } catch (error) {
-      console.error(error);
-      toast.error(error.response?.data?.message || "แก้ไขสินค้าไม่สำเร็จ");
+      if (error.response?.status === 409) setQuantityBefore(error.response.data.quantity);
+      else console.error(error);
+      toast.error(error.response?.data?.message || "แก้ไขสินค้าไม่สำเร็จ", { autoClose: 8000 });
     } finally {
       setSubmitting(false);
     }

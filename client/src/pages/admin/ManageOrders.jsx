@@ -149,8 +149,8 @@ const ManageOrders = () => {
                   </li>
                 ))}
               </ul>
-              {item.orderedBy?.address && (
-                <p className="text-xs text-muted-foreground">ที่อยู่: {item.orderedBy.address}</p>
+              {item.address && (
+                <p className="text-xs text-muted-foreground">ที่อยู่: {item.address}</p>
               )}
               <div className="flex items-center justify-between gap-3">
                 <span className="font-bold">
@@ -186,8 +186,8 @@ const ManageOrders = () => {
                   </td>
                   <td className="px-4 py-3">
                     <p className="font-medium">{item.orderedBy?.email}</p>
-                    {item.orderedBy?.address && (
-                      <p className="mt-0.5 max-w-[220px] text-xs text-muted-foreground">{item.orderedBy.address}</p>
+                    {item.address && (
+                      <p className="mt-0.5 max-w-[220px] text-xs text-muted-foreground">{item.address}</p>
                     )}
                   </td>
                   <td className="px-4 py-3">

@@ -181,6 +181,35 @@ add(CATALOG, 'A12', 'แก้ไขสินค้า', 'สินค้า 1,0
         await card(q, product.title).getByText('฿1,750').waitFor()
     })
 })
+add(CATALOG, 'A18', 'มีคนซื้อระหว่างที่เปิดฟอร์มแก้ไขค้างไว้', 'สินค้าเหลือ 20 ชิ้น admin เปิดฟอร์มแก้ไขอยู่', async (e, step) => {
+    const product = await e.product({ quantity: 20 })
+    const edit = async () => {
+        const p = await e.open(`/admin/product/${product.id}`, { as: e.admin })
+        await p.locator('#quantity').waitFor()
+        return p
+    }
+    await step('ลูกค้าซื้อไป 3 ชิ้น แล้ว admin แก้เฉพาะราคาและบันทึก', 'ราคาเปลี่ยน สต็อกเป็น 17 ไม่กลับไปเป็น 20', async () => {
+        const p = await edit()
+        await e.order(await e.newUser(), product, 3)
+        await p.locator('#price').fill('1100')
+        await button(p, 'บันทึกการแก้ไข').click()
+        await at(p, '/admin/product')
+        const now = await e.read(product.id)
+        assert.deepEqual([now.price, now.quantity], [1100, 17])
+    })
+    await step('ลูกค้าซื้ออีก 2 ชิ้น ระหว่างที่ admin แก้จำนวนเป็น 30', 'เตือนว่าสต็อกเปลี่ยนจาก 17 เป็น 15 ยังไม่บันทึก และค่าที่กรอกไม่หาย', async () => {
+        const p = await edit()
+        await e.order(await e.newUser(), product, 2)
+        await p.locator('#quantity').fill('30')
+        await button(p, 'บันทึกการแก้ไข').click()
+        await toast(p, 'สต็อกเปลี่ยนจาก 17 เป็น 15')
+        assert.equal((await e.read(product.id)).quantity, 15)
+        assert.equal(await p.locator('#quantity').inputValue(), '30')
+        await button(p, 'บันทึกการแก้ไข').click()
+        await at(p, '/admin/product')
+        assert.equal((await e.read(product.id)).quantity, 30)
+    })
+})
 add(CATALOG, 'A13', 'ลบรูปแล้วเปลี่ยนใจ', 'สินค้ามี 2 รูป', async (e, step) => {
     const product = await e.product({ images: 2 })
     const ids = (await e.db('SELECT public_id FROM image WHERE productId = ? ORDER BY id', [product.id])).map((i) => i.public_id)

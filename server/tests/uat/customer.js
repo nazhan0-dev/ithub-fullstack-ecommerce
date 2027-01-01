@@ -610,6 +610,21 @@ add(ORDER, 'C41', 'ร้านเริ่มจัดส่งแล้วล�
         await count(p.getByRole('button', { name: 'ยกเลิกคำสั่งซื้อ' }), 0, 'ปุ่มยกเลิก')
     })
 })
+add(ORDER, 'C43', 'เปลี่ยนที่อยู่หลังสั่งซื้อ', 'มีคำสั่งซื้อที่ส่งไป "99 ถนนทดสอบ"', async (e, step) => {
+    const u = await e.newUser()
+    const order = await e.order(u, await e.product())
+    await u.post('/api/user/address', { address: '7 บ้านใหม่ เชียงใหม่ 50000' })
+    await step('ลูกค้าเปลี่ยนที่อยู่ แล้วเปิดประวัติการสั่งซื้อ', 'คำสั่งซื้อเดิมยังจัดส่งที่เดิม', async () => {
+        const p = await e.open('/user/history', { as: u })
+        await sees(p, 'จัดส่งที่ 99 ถนนทดสอบ')
+        await notSees(p, 'บ้านใหม่')
+    })
+    await step('admin เปิดคำสั่งซื้อนั้น', 'เห็นที่อยู่ตอนสั่งซื้อ ไม่ใช่ที่อยู่ใหม่', async () => {
+        const p = await e.open('/admin/orders', { as: e.admin })
+        const row = p.locator('tbody tr').filter({ hasText: `#ORD-${String(order.id).padStart(5, '0')}` })
+        await row.getByText('99 ถนนทดสอบ').waitFor()
+    })
+})
 add(ORDER, 'C42', 'รับแจ้งเตือนเมื่อสถานะเปลี่ยน', 'ร้านเปลี่ยนสถานะคำสั่งซื้อเป็น "สำเร็จ"', async (e, step) => {
     const u = await e.newUser()
     const order = await e.order(u, await e.product())

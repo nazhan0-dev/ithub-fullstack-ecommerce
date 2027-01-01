@@ -109,7 +109,17 @@ exports.update = async (req, res) => {
         const id = Number(req.params.id)
         const { values, images, error } = parseProduct(req.body)
         if (error) return res.status(400).json({ message: error })
+        // จำนวนที่ฟอร์มโหลดมาตอนเปิด (ไม่ส่งมา = เขียนทับตามที่ส่ง)
+        const before = isEmpty(req.body.quantityBefore) ? null : Number(req.body.quantityBefore)
+        if (before !== null && !isQuantity(before)) return res.status(400).json({ message: 'จำนวนสินค้าเดิมไม่ถูกต้อง' })
         const product = await transaction(async (conn) => {
+            // ล็อกแถวไว้: ไม่ให้มีคำสั่งซื้อตัดสต็อกแทรกระหว่างตรวจกับบันทึก
+            const now = await one('SELECT quantity FROM product WHERE id = ? FOR UPDATE', [id], conn)
+            if (now && before !== null && now.quantity !== before) {
+                // ไม่ได้แก้ช่องจำนวน -> ใช้สต็อกปัจจุบัน, แก้ไว้ -> ให้ admin ตรวจก่อน
+                if (values[3] !== before) return { conflict: now.quantity }
+                values[3] = now.quantity
+            }
             const result = await query(
                 `UPDATE product SET title = ?, description = ?, price = ?, quantity = ?, categoryId = ?, lowStockThreshold = ?, updatedAt = UTC_TIMESTAMP(3)
                  WHERE id = ?`,
@@ -127,6 +137,12 @@ exports.update = async (req, res) => {
         })
         if (!product) {
             return res.status(404).json({ message: 'Product not found' })
+        }
+        if (product.conflict !== undefined) {
+            return res.status(409).json({
+                message: `สต็อกเปลี่ยนจาก ${before} เป็น ${product.conflict} ระหว่างที่แก้ไข ตรวจจำนวนแล้วกดบันทึกอีกครั้ง`,
+                quantity: product.conflict,
+            })
         }
         res.send(product)
     } catch (error) {

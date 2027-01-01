@@ -148,6 +148,8 @@ const OrderCard = ({ order, index, ref, onCancel, cancelling }) => (
       ))}
     </div>
 
+    {order.address && <p className="border-t px-5 py-3 text-sm text-muted-foreground">จัดส่งที่ {order.address}</p>}
+
     <footer className="flex flex-wrap items-center justify-between gap-3 border-t px-5 py-4">
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         {order.discount > 0 && (

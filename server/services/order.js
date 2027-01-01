@@ -116,10 +116,11 @@ async function fulfillPayment(paymentIntentId, expectedUserId = null) {
                 if (locked.discount !== pricing.discount) {
                     throw new RefundError('โค้ดส่วนลดใช้ไม่ได้แล้วระหว่างชำระเงิน ระบบได้คืนเงินให้แล้ว กรุณาสั่งซื้อใหม่')
                 }
+                // คัดลอกที่อยู่มาเก็บกับคำสั่งซื้อ: ลูกค้าเปลี่ยนที่อยู่ภายหลัง ของที่สั่งแล้วยังส่งที่เดิม
                 const result = await query(
-                    `INSERT INTO \`order\` (cartTotal, couponCode, discount, orderedById, stripePayment, amount, status, currency, createdAt, updatedAt)
-                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(3), UTC_TIMESTAMP(3))`,
-                    [pricing.total, pricing.coupon?.code || null, pricing.discount, userId, id, amount, status, currency],
+                    `INSERT INTO \`order\` (cartTotal, couponCode, discount, orderedById, address, stripePayment, amount, status, currency, createdAt, updatedAt)
+                     VALUES (?, ?, ?, ?, (SELECT address FROM user WHERE id = ?), ?, ?, ?, ?, UTC_TIMESTAMP(3), UTC_TIMESTAMP(3))`,
+                    [pricing.total, pricing.coupon?.code || null, pricing.discount, userId, userId, id, amount, status, currency],
                     conn
                 )
                 const orderId = result.insertId
