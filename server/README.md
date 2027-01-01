@@ -50,21 +50,21 @@ request ที่แก้ไขข้อมูล (POST / PUT / DELETE) ต้�
 | Method | Endpoint | สิทธิ์ | Body |
 |---|---|---|---|
 | GET | `/category` | 🌐 | — |
-| POST | `/category` | 🛡️ | `{ "name": "Monitor" }` |
+| POST | `/category` | 🛡️ | `{ "name": "Monitor" }` — ว่างหรือเกิน 191 ตัวอักษรได้ `400` |
 | DELETE | `/category/:id` | 🛡️ | — (สินค้าในหมวดนี้จะไม่มีหมวดหมู่) |
 
 ### สินค้า
 
 | Method | Endpoint | สิทธิ์ | Body / หมายเหตุ |
 |---|---|---|---|
-| GET | `/products/:count` | 🌐 | สินค้าล่าสุด `count` รายการ พร้อม `category` และ `images` |
+| GET | `/products/:count` | 🌐 | สินค้าล่าสุด `count` รายการ (1–1000) พร้อม `category` และ `images` |
 | GET | `/product/:id` | 🌐 | `404` ถ้าไม่พบ |
 | POST | `/productby` | 🌐 | `{ "sort": "sold", "order": "desc", "limit": 12 }` — `sort`: `id` `title` `price` `sold` `quantity` `createdAt` `updatedAt` |
 | POST | `/search/filters` | 🌐 | `{ "query": "mouse", "category": [1, 2], "price": [100, 5000] }` — ใส่ช่องเดียวหรือหลายช่องพร้อมกันได้ |
-| POST | `/product` | 🛡️ | `{ "title", "description", "price", "quantity", "categoryId", "lowStockThreshold", "images": [] }` — `lowStockThreshold` ไม่ส่ง = 5, `0` = ไม่แจ้งเตือน |
+| POST | `/product` | 🛡️ | `{ "title", "description", "price", "quantity", "categoryId", "lowStockThreshold", "images": [] }` — `lowStockThreshold` ไม่ส่ง = 5, `0` = ไม่แจ้งเตือน — ชื่อ/ราคา/จำนวน/หมวด/รูปไม่ถูกต้องได้ `400` |
 | PUT | `/product/:id` | 🛡️ | เหมือน POST — `images` จะแทนที่รูปเดิมทั้งหมด |
 | DELETE | `/product/:id` | 🛡️ | ลบไม่ได้ถ้าสินค้าอยู่ในตะกร้าหรือคำสั่งซื้อแล้ว (`400`) |
-| POST | `/images` | 🛡️ | `{ "image": "<base64>" }` อัปโหลดขึ้น Cloudinary — body ได้ถึง 8mb (endpoint อื่น 1mb) |
+| POST | `/images` | 🛡️ | `{ "image": "data:image/jpeg;base64,..." }` อัปโหลดขึ้น Cloudinary (รับเฉพาะ jpeg, png, webp, gif, avif ไม่งั้น `400`) — body ได้ถึง 8mb (endpoint อื่น 1mb) |
 | POST | `/removeimages` | 🛡️ | `{ "public_id" }` ลบรูปจาก Cloudinary |
 
 ### ตะกร้าและคำสั่งซื้อ (ลูกค้า)
@@ -74,7 +74,7 @@ request ที่แก้ไขข้อมูล (POST / PUT / DELETE) ต้�
 | POST | `/user/cart` | 👤 | `{ "cart": [{ "id": 1, "count": 2 }] }` — ราคาใช้จากฐานข้อมูลเสมอ, เกินสต็อกได้ `400` |
 | GET | `/user/cart` | 👤 | `{ products, cartTotal }` |
 | DELETE | `/user/cart` | 👤 | ล้างตะกร้า |
-| POST | `/user/address` | 👤 | `{ "address": "..." }` |
+| POST | `/user/address` | 👤 | `{ "address": "..." }` — ว่างหรือเกิน 191 ตัวอักษรได้ `400` |
 | POST | `/user/cart/coupon` | 👤 | `{ "code": "WELCOME10" }` → `{ subtotal, discount, total, coupon }` — ไม่ผ่านเงื่อนไขได้ `400` พร้อมเหตุผล |
 | DELETE | `/user/cart/coupon` | 👤 | ถอดโค้ดออกจากตะกร้า |
 | POST | `/user/create-payment-intent` | 👤 | สร้างการชำระเงินจากยอดตะกร้า**หลังหักส่วนลด** → `{ clientSecret, subtotal, discount, total, coupon }` |
@@ -142,8 +142,8 @@ request ที่แก้ไขข้อมูล (POST / PUT / DELETE) ต้�
 | GET | `/admin/low-stock` | 🛡️ | สินค้าที่คงเหลือ ≤ `lowStockThreshold` ของตัวเอง เรียงจากน้อยไปมาก + `waiting` (จำนวนลูกค้าที่รอของ) |
 | PUT | `/admin/order-status` | 🛡️ | `{ "orderId": 1, "orderStatus": "Completed" }` — `Not Process` · `Processing` · `Completed` · `Cancelled` |
 | GET | `/users` | 🛡️ | — |
-| POST | `/change-status` | 🛡️ | `{ "id": 1, "enabled": false }` |
-| POST | `/change-role` | 🛡️ | `{ "id": 1, "role": "admin" }` — `user` · `admin` |
+| POST | `/change-status` | 🛡️ | `{ "id": 1, "enabled": false }` — `enabled` ต้องเป็น true/false, ไม่มีผู้ใช้ได้ `404` |
+| POST | `/change-role` | 🛡️ | `{ "id": 1, "role": "admin" }` — `user` · `admin`, ไม่มีผู้ใช้ได้ `404` |
 
 ## รูปแบบ error
 
@@ -156,7 +156,7 @@ request ที่แก้ไขข้อมูล (POST / PUT / DELETE) ต้�
 | `400` | ข้อมูลไม่ถูกต้อง (เช่น สินค้าหมด, การชำระเงินไม่ผ่าน) |
 | `401` | ไม่ได้ login หรือ token หมดอายุ |
 | `403` | ไม่มีสิทธิ์ / บัญชีถูกระงับ / Origin ไม่ได้รับอนุญาต |
-| `404` | ไม่พบข้อมูล |
+| `404` | ไม่พบข้อมูล หรือ id ใน URL ไม่ใช่ตัวเลข |
 | `409` | ชำระเงินแล้วแต่สร้างคำสั่งซื้อไม่ได้ (ของหมด, ยอดไม่ตรง, ตะกร้าว่าง) → คืนเงินอัตโนมัติ / การชำระนี้ถูกคืนเงินไปแล้ว |
 | `413` | ข้อมูลที่ส่งใหญ่เกิน (1mb, อัปโหลดรูป 8mb) |
 | `429` | เข้าสู่ระบบผิดบ่อยเกินไป รอตามเวลาใน header `Retry-After` |
