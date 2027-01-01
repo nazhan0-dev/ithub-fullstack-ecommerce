@@ -1,17 +1,9 @@
 import { useState } from "react";
 import { toast } from "react-toastify";
-import Resizer from "react-image-file-resizer";
 import { ImagePlus, Loader2, X } from "lucide-react";
 import { uploadFiles } from "../../api/uploadfile";
 import { removeFiles } from "../../api/removefile";
-
-// react-image-file-resizer เป็น CJS -> บางครั้งอยู่ใน .default
-const resizer = Resizer.default || Resizer;
-
-const resizeImage = (file) =>
-  new Promise((resolve) => {
-    resizer.imageFileResizer(file, 720, 720, "JPEG", 100, 0, resolve, "base64");
-  });
+import { resizeImage } from "../../utils/resizeImage";
 
 const Uploadfile = ({ form, setForm }) => {
   const [uploading, setUploading] = useState(0);
@@ -32,12 +24,12 @@ const Uploadfile = ({ form, setForm }) => {
     await Promise.all(
       images.map(async (file) => {
         try {
-          const data = await resizeImage(file);
+          const data = await resizeImage(file, 720, 0.95);
           const res = await uploadFiles(data);
           // ใช้ functional update เพื่อไม่ให้รูปที่อัปโหลดพร้อมกันทับกัน
           setForm((prev) => ({ ...prev, images: [...prev.images, res.data] }));
         } catch (err) {
-          console.log(err);
+          console.error(err);
           toast.error(`อัปโหลด ${file.name} ไม่สำเร็จ`);
         } finally {
           setUploading((n) => n - 1);
@@ -57,7 +49,7 @@ const Uploadfile = ({ form, setForm }) => {
         toast.info("ลบรูปภาพแล้ว");
       })
       .catch((err) => {
-        console.log(err);
+        console.error(err);
         toast.error("ลบรูปภาพไม่สำเร็จ");
       });
   };

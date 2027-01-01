@@ -12,7 +12,7 @@ export const PageHeader = ({ title, description, action }) => (
 );
 
 export const Panel = ({ className, children }) => (
-  <div className={cn("rounded-2xl bg-white shadow-sm ring-1 ring-black/5", className)}>{children}</div>
+  <div className={cn("rounded-2xl surface", className)}>{children}</div>
 );
 
 export const FieldLabel = ({ htmlFor, children }) => (

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, BadgeCheck, PackageSearch, ShieldCheck, Truck } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import useEcomStore from "../store/ecom-store";
 import { listProduct } from "../api/product";
 import { numberFormat } from "../utils/number";
@@ -13,10 +13,10 @@ const STORY = [
 ];
 
 const VALUES = [
-  { icon: BadgeCheck, title: "คัดสรรสินค้าคุณภาพ", desc: "เลือกสินค้าที่ใช้งานได้จริงและคุ้มค่ากับราคา" },
-  { icon: Truck, title: "จัดส่งฟรี", desc: "ไม่มีค่าจัดส่งเพิ่มสำหรับทุกคำสั่งซื้อ" },
-  { icon: ShieldCheck, title: "ชำระเงินปลอดภัย", desc: "ชำระด้วยบัตรผ่านระบบ Stripe" },
-  { icon: PackageSearch, title: "ติดตามคำสั่งซื้อได้", desc: "ดูสถานะคำสั่งซื้อได้ที่เมนูประวัติการสั่งซื้อ" },
+  { title: "คัดสรรสินค้าคุณภาพ", desc: "เลือกสินค้าที่ใช้งานได้จริงและคุ้มค่ากับราคา" },
+  { title: "จัดส่งฟรี", desc: "ไม่มีค่าจัดส่งเพิ่มสำหรับทุกคำสั่งซื้อ" },
+  { title: "ชำระเงินปลอดภัย", desc: "ชำระด้วยบัตรผ่านระบบ Stripe" },
+  { title: "ติดตามคำสั่งซื้อได้", desc: "ดูสถานะคำสั่งซื้อได้ที่เมนูประวัติการสั่งซื้อ" },
 ];
 // ------------------------------------
 
@@ -29,7 +29,7 @@ const About = () => {
     getCategory();
     listProduct(1000)
       .then((res) => setProductCount(res.data.length))
-      .catch((err) => console.log(err));
+      .catch((err) => console.error(err));
   }, [getCategory]);
 
   const stats = [
@@ -41,54 +41,42 @@ const About = () => {
   return (
     <div className="space-y-10">
       {/* ส่วนหัว */}
-      <section className="relative overflow-hidden rounded-3xl">
-        <img src={cover} alt="" className="absolute inset-0 h-full w-full object-cover" />
-        <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/60 to-black/10" />
-        <div className="relative max-w-xl space-y-3 px-8 py-16 text-white md:px-12 md:py-20">
-          <span className="inline-block rounded-full bg-white/20 px-3 py-1 text-xs font-semibold backdrop-blur">
-            เกี่ยวกับเรา
-          </span>
-          <h1 className="text-3xl font-extrabold leading-tight md:text-4xl">
-            ร้านอุปกรณ์ไอทีที่เข้าใจคนใช้งานจริง
-          </h1>
-          <p className="text-white/80">อุปกรณ์ไอทีครบ จบในที่เดียว</p>
-        </div>
-      </section>
-
-      {/* เรื่องราว + ตัวเลข */}
-      <section className="grid grid-cols-1 gap-6 lg:grid-cols-[1.4fr_1fr]">
-        <div className="space-y-4 rounded-2xl bg-white p-6 shadow-sm ring-1 ring-black/5 md:p-8">
-          <h2 className="text-2xl font-bold tracking-tight">เรื่องราวของเรา</h2>
+      <section className="grid items-stretch gap-6 lg:grid-cols-2">
+        <div className="flex flex-col justify-center space-y-4 lg:pr-8">
+          <h1 className="text-3xl font-extrabold leading-tight md:text-4xl">เกี่ยวกับ IT Hub</h1>
           {STORY.map((p) => (
             <p key={p} className="leading-relaxed text-muted-foreground">
               {p}
             </p>
           ))}
+          <Link to="/shop" className="inline-flex w-fit items-center gap-1.5 font-semibold text-primary hover:underline">
+            ดูสินค้าทั้งหมด <ArrowRight size={17} />
+          </Link>
         </div>
-        <div className="grid grid-cols-3 gap-3 lg:grid-cols-1">
-          {stats.map((s) => (
-            <div key={s.label} className="rounded-2xl bg-primary/5 p-5 ring-1 ring-primary/10">
-              <p className="text-2xl font-extrabold text-primary md:text-3xl">{s.value}</p>
-              <p className="text-sm text-muted-foreground">{s.label}</p>
-            </div>
-          ))}
-        </div>
+        <img src={cover} alt="" className="h-64 w-full rounded-3xl object-cover lg:h-96" />
       </section>
 
-      {/* จุดเด่น */}
-      <section className="space-y-4">
-        <h2 className="text-2xl font-bold tracking-tight">ทำไมต้อง IT Hub</h2>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {VALUES.map(({ icon: Icon, title, desc }) => (
-            <div key={title} className="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-black/5">
-              <span className="mb-4 flex size-12 items-center justify-center rounded-xl bg-secondary text-primary">
-                <Icon size={24} />
-              </span>
-              <h3 className="font-semibold">{title}</h3>
-              <p className="mt-1 text-sm text-muted-foreground">{desc}</p>
+      {/* ตัวเลข */}
+      <dl className="grid grid-cols-3 divide-x border-y py-5">
+        {stats.map((s) => (
+          <div key={s.label} className="flex flex-col-reverse px-4 first:pl-0 sm:px-6">
+            <dt className="text-sm text-muted-foreground">{s.label}</dt>
+            <dd className="text-2xl font-extrabold tabular-nums md:text-3xl">{s.value}</dd>
+          </div>
+        ))}
+      </dl>
+
+      {/* บริการของร้าน */}
+      <section className="grid gap-4 lg:grid-cols-[1fr_2fr]">
+        <h2 className="text-2xl font-bold tracking-tight">ซื้อกับเราได้อะไรบ้าง</h2>
+        <dl className="divide-y">
+          {VALUES.map(({ title, desc }) => (
+            <div key={title} className="grid gap-x-6 gap-y-1 py-3 first:pt-0 sm:grid-cols-[13rem_1fr]">
+              <dt className="font-semibold">{title}</dt>
+              <dd className="text-muted-foreground">{desc}</dd>
             </div>
           ))}
-        </div>
+        </dl>
       </section>
 
       {/* หมวดหมู่ที่มีขาย */}
@@ -108,20 +96,6 @@ const About = () => {
           </div>
         </section>
       )}
-
-      {/* ชวนช้อป */}
-      <section className="flex flex-col items-start justify-between gap-4 rounded-3xl bg-primary p-8 text-primary-foreground md:flex-row md:items-center md:p-10">
-        <div>
-          <h2 className="text-2xl font-bold">พร้อมเลือกอุปกรณ์ที่ใช่แล้วหรือยัง?</h2>
-          <p className="text-white/80">ดูสินค้าทั้งหมดและเปรียบเทียบราคาได้เลย</p>
-        </div>
-        <Link
-          to="/shop"
-          className="inline-flex shrink-0 items-center gap-2 rounded-full bg-white px-6 py-3 font-semibold text-primary transition-all hover:gap-3"
-        >
-          ไปที่ร้านค้า <ArrowRight size={18} />
-        </Link>
-      </section>
     </div>
   );
 };

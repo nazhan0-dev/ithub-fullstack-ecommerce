@@ -1,23 +1,19 @@
 import { useEffect, useState } from "react";
 import { toast } from "react-toastify";
 import Swal from "sweetalert2";
-import Resizer from "react-image-file-resizer";
 import { Eye, EyeOff, ImagePlus, Loader2, Pencil, Plus, Trash2 } from "lucide-react";
 import { createBanner, deleteBanner, listAllBanners, updateBanner } from "../../api/banner";
 import { listProduct } from "../../api/product";
 import { uploadFiles } from "../../api/uploadfile";
 import { removeFiles } from "../../api/removefile";
+import { resizeImage } from "../../utils/resizeImage";
 import { priceFormat } from "../../utils/number";
 import { MAX_PER_DAY } from "../../utils/dailyBanners";
 import { FieldLabel, PageHeader, Panel, inputClass } from "../../components/admin/AdminUI";
 import { Button } from "@/components/ui/button";
+import { useCutout } from "../../utils/useCutout";
 import FullImage from "../../components/FullImage";
 import { cn } from "@/lib/utils";
-
-const resizer = Resizer.default || Resizer;
-// แบนเนอร์แสดงกว้าง -> ย่อให้ไม่เกิน 1600px (สัดส่วนเดิม)
-const resizeBanner = (file) =>
-  new Promise((resolve) => resizer.imageFileResizer(file, 1600, 1600, "JPEG", 85, 0, resolve, "base64"));
 
 const emptyForm = { title: "", subtitle: "", productId: "", image: null };
 
@@ -37,6 +33,10 @@ const BannerForm = ({ editing, products, onSaved, onCancel }) => {
   // รูปที่อัปขึ้นใหม่แต่ยังไม่บันทึก -> ยกเลิกแล้วต้องลบทิ้ง
   const [pendingUpload, setPendingUpload] = useState(null);
 
+  const src = form.image?.secure_url;
+  const preview = useCutout(src); // ตัดพื้นขาวแบบเดียวกับหน้าแรก
+  const product = products.find((p) => String(p.id) === String(form.productId));
+
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
 
   const handleFile = async (e) => {
@@ -46,7 +46,7 @@ const BannerForm = ({ editing, products, onSaved, onCancel }) => {
     if (!file.type.startsWith("image/")) return toast.error("ไฟล์นี้ไม่ใช่รูปภาพ");
     setUploading(true);
     try {
-      const res = await uploadFiles(await resizeBanner(file));
+      const res = await uploadFiles(await resizeImage(file, 1600));
       if (pendingUpload) removeFiles(pendingUpload).catch(() => {});
       setPendingUpload(res.data.public_id);
       setForm((f) => ({ ...f, image: { secure_url: res.data.secure_url, public_id: res.data.public_id } }));
@@ -81,26 +81,40 @@ const BannerForm = ({ editing, products, onSaved, onCancel }) => {
   return (
     <Panel className="mb-6 p-5">
       <form onSubmit={submit} className="grid gap-5 lg:grid-cols-[1.3fr_1fr]">
-        {/* รูป: สัดส่วน 5:2 เท่ากับที่แสดงบนหน้าแรก */}
+        {/* รูป + ตัวอย่างกล่องใหญ่บนหน้าแรก (ข้อความซ้าย รูปขวา) */}
         <div className="min-w-0">
-          <FieldLabel>รูปแบนเนอร์</FieldLabel>
+          <FieldLabel>รูปแบนเนอร์ (ตัวอย่างตามหน้าแรก)</FieldLabel>
           <label
-            className={cn(
-              "relative flex aspect-[5/2] w-full cursor-pointer items-center justify-center overflow-hidden rounded-2xl border-2 border-dashed bg-muted/40 transition-colors hover:border-primary/50",
-              form.image && "border-solid border-transparent",
-            )}
+            className="relative block aspect-[5/3] w-full cursor-pointer overflow-hidden rounded-2xl bg-white ring-1 ring-black/10 transition-shadow focus-within:ring-2 focus-within:ring-primary hover:ring-primary/50"
           >
-            {form.image ? (
-              <>
-                <FullImage src={form.image.secure_url} className="absolute inset-0" />
-                <span className="absolute bottom-2 right-2 rounded-full bg-black/60 px-3 py-1 text-xs font-medium text-white">
-                  เปลี่ยนรูป
+            <span className="absolute left-[5%] top-[8%] flex w-[43%] flex-col items-start gap-2">
+              <span className="max-w-full truncate rounded-full bg-secondary px-2.5 py-0.5 text-xs font-semibold text-secondary-foreground">
+                {form.subtitle || "แนะนำ"}
+              </span>
+              <span className={cn("line-clamp-3 break-words text-xl font-extrabold leading-tight sm:text-2xl", !form.title && "text-muted-foreground/60")}>
+                {form.title || "ชื่อแบนเนอร์"}
+              </span>
+            </span>
+            {product && (
+              <span className="absolute bottom-[8%] left-[5%] text-lg font-bold tabular-nums">{priceFormat(product.price)}</span>
+            )}
+
+            <span className="absolute inset-y-[8%] right-[4%] flex w-[45%] items-center justify-center">
+              {!src ? (
+                <span className="flex h-full w-full flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed bg-muted/40 p-2 text-center text-sm text-muted-foreground">
+                  <ImagePlus size={28} />
+                  เลือกรูป
+                  <span className="text-xs">แนะนำ 1200 × 1200 px</span>
                 </span>
-              </>
-            ) : (
-              <span className="flex flex-col items-center gap-2 text-sm text-muted-foreground">
-                <ImagePlus size={28} />
-                เลือกรูป (แนะนำ 1600 × 640 px แนวนอน)
+              ) : preview ? (
+                <img src={preview.src} alt="" className={cn("max-h-full max-w-full object-contain", preview.framed && "rounded-xl")} />
+              ) : (
+                <Loader2 className="animate-spin text-primary" />
+              )}
+            </span>
+            {src && (
+              <span className="absolute bottom-2 right-2 rounded-full bg-black/60 px-3 py-1 text-xs font-medium text-white">
+                เปลี่ยนรูป
               </span>
             )}
             {uploading && (
@@ -108,8 +122,16 @@ const BannerForm = ({ editing, products, onSaved, onCancel }) => {
                 <Loader2 className="animate-spin text-primary" />
               </span>
             )}
-            <input type="file" accept="image/*" onChange={handleFile} className="hidden" disabled={uploading} />
+            <input type="file" accept="image/*" onChange={handleFile} className="sr-only" disabled={uploading} aria-label="เลือกรูปแบนเนอร์" />
           </label>
+          {preview?.framed && (
+            <p className="mt-2 text-xs font-medium text-amber-700">
+              รูปนี้ไม่ใช่พื้นขาว จึงแสดงเป็นกรอบสี่เหลี่ยม ถ้าอยากให้สินค้าลอยบนกล่อง ให้ใช้รูปพื้นขาว
+            </p>
+          )}
+          <p className="mt-2 text-xs text-muted-foreground">
+            แนะนำรูปสินค้าพื้นขาวหรือพื้นใส เห็นครบทั้งชิ้น ทรงใกล้จัตุรัส (1200 × 1200 px) รูปแนวนอนยาวจะดูเล็ก
+          </p>
           <p className="mt-1.5 text-xs text-muted-foreground">
             ใช้รูปที่ร้านมีสิทธิ์ใช้ เช่น รูปจากตัวแทนจำหน่าย หรือรูปที่ถ่ายเอง
           </p>
@@ -235,13 +257,13 @@ const Banners = () => {
         </div>
       ) : banners.length === 0 ? (
         <Panel className="py-14 text-center text-sm text-muted-foreground">
-          ยังไม่มีแบนเนอร์ — หน้าแรกจะแสดงรูปเทคโนโลยีทั่วไปแทน
+          ยังไม่มีแบนเนอร์ — หน้าแรกจะแสดงสินค้าขายดีแทน
         </Panel>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {banners.map((b) => (
             <Panel key={b.id} className={cn("overflow-hidden", !b.isActive && "opacity-60")}>
-              <div className="relative aspect-[5/2] bg-muted">
+              <div className="relative aspect-[5/3] bg-muted">
                 <FullImage src={b.imageUrl} alt={b.title} />
                 <span
                   className={cn(

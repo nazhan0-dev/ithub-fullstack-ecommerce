@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
+import { animate, useReducedMotion } from "motion/react";
 import { Link } from "react-router-dom";
-import moment from "moment";
 import { ClipboardList, Package, TrendingDown, TrendingUp, Users, Wallet } from "lucide-react";
 import { getListAllUsers, getOrdersAdmin } from "../../api/admin";
 import { listProduct } from "../../api/product";
@@ -24,12 +24,28 @@ const rangeLabel = (d) => RANGES.find((r) => r.days === d)?.label || `${d} ว�
 const sumRevenue = (orders) =>
   orders.filter((o) => o.orderStatus !== "Cancelled").reduce((s, o) => s + o.cartTotal, 0);
 
+// ตัวเลขวิ่งจากค่าเดิมไปค่าใหม่ (เปลี่ยนช่วงเวลาแล้วเห็นว่าเพิ่มหรือลด)
+const Rolling = ({ value, format }) => {
+  const still = useReducedMotion();
+  const [shown, setShown] = useState(0);
+  useEffect(() => {
+    const controls = animate(shown, value, {
+      duration: still ? 0 : 0.7,
+      ease: "easeOut",
+      onUpdate: (v) => setShown(Math.round(v)),
+    });
+    return () => controls.stop();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [value]);
+  return format(shown);
+};
+
 const StatCard = ({ label, value, icon: Icon, trend, hint }) => (
   <Panel className="p-5">
     <div className="flex items-start justify-between">
       <div className="min-w-0">
         <p className="text-sm text-muted-foreground">{label}</p>
-        <p className="mt-1 truncate text-2xl font-extrabold tracking-tight">{value}</p>
+        <p className="mt-1 truncate text-2xl font-extrabold tracking-tight tabular-nums">{value}</p>
       </div>
       <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-secondary text-primary">
         <Icon size={20} />
@@ -65,10 +81,11 @@ const Dashboard = () => {
   }, []);
 
   // เทียบช่วงเวลาปัจจุบันกับช่วงก่อนหน้าที่ยาวเท่ากัน
-  const now = moment();
-  const inRange = (o, from, to) => moment(o.createdAt).isBetween(from, to, undefined, "[)");
-  const curFrom = now.clone().startOf("day").subtract(days - 1, "days");
-  const prevFrom = curFrom.clone().subtract(days, "days");
+  const now = new Date();
+  const daysAgo = (n) => new Date(now.getFullYear(), now.getMonth(), now.getDate() - n);
+  const inRange = (o, from, to) => new Date(o.createdAt) >= from && new Date(o.createdAt) < to;
+  const curFrom = daysAgo(days - 1);
+  const prevFrom = daysAgo(2 * days - 1);
   const curOrders = orders.filter((o) => inRange(o, curFrom, now));
   const prevOrders = orders.filter((o) => inRange(o, prevFrom, curFrom));
   const curRevenue = sumRevenue(curOrders);
@@ -115,11 +132,11 @@ const Dashboard = () => {
       />
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label={`ยอดขาย ${rangeLabel(days)}`} value={priceFormat(curRevenue)} icon={Wallet}
+        <StatCard label={`ยอดขาย ${rangeLabel(days)}`} value={<Rolling value={curRevenue} format={priceFormat} />} icon={Wallet}
           trend={pctChange(curRevenue, prevRevenue)} hint={`เทียบ ${rangeLabel(days)}ก่อนหน้า`} />
-        <StatCard label={`คำสั่งซื้อ ${rangeLabel(days)}`} value={numberFormat(curOrders.length)} icon={ClipboardList}
+        <StatCard label={`คำสั่งซื้อ ${rangeLabel(days)}`} value={<Rolling value={curOrders.length} format={numberFormat} />} icon={ClipboardList}
           trend={pctChange(curOrders.length, prevOrders.length)} hint={`รอดำเนินการ ${pending} รายการ`} />
-        <StatCard label="สินค้าทั้งหมด" value={numberFormat(products.length)} icon={Package}
+        <StatCard label="สินค้าทั้งหมด" value={<Rolling value={products.length} format={numberFormat} />} icon={Package}
           hint={lowStock.length > 0 ? `ใกล้หมด ${lowStock.length} รายการ` : "สต็อกเพียงพอ"} />
         <StatCard label="ผู้ใช้งาน" value={numberFormat(users.length)} icon={Users}
           hint={`ยอดขายรวมทั้งหมด ${priceFormat(sumRevenue(orders))}`} />

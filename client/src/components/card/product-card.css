@@ -1,0 +1,64 @@
+/* การ์ดสินค้า: รูปทุกใบอยู่กึ่งกลางช่องเดียวกันและดูใหญ่เท่ากัน ปุ่มตะกร้ากลมคร่อมขอบล่าง */
+.pc {
+  --pc-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  container-type: inline-size;
+  padding-bottom: 24px; /* ที่ว่างให้ปุ่มคร่อมขอบ */
+}
+.pc-card {
+  padding: 77cqw 14px 38px;
+  transition: box-shadow 0.5s;
+}
+.pc-item {
+  position: absolute;
+  inset: 9cqw 10cqw auto;
+  height: 62cqw;
+  display: grid;
+  place-items: center;
+  perspective: 700px;
+  pointer-events: none;
+  animation: pc-in 0.5s ease-out;
+}
+.pc-item img {
+  width: var(--w, 0);
+  height: auto;
+  max-width: none;
+  transition: transform 0.7s var(--pc-ease), filter 0.7s var(--pc-ease);
+  filter: drop-shadow(0 10px 8px oklch(0.25 0.05 285 / 0.26));
+}
+/* ชื่อสั้นหรือยาวใช้ที่เท่ากัน (2 บรรทัด) ราคาจึงตรงกันทุกใบ */
+.pc-name { display: grid; place-items: center; min-height: 2.75em; }
+/* รูปที่ตัดพื้นหลังไม่ได้: แสดงเต็มช่องเป็นกรอบมุมมน */
+.pc-item.is-framed img { width: 100%; height: 100%; border-radius: 14px; object-fit: cover; filter: none; }
+.pc.is-out .pc-item { opacity: 0.4; }
+.pc-add {
+  position: absolute;
+  z-index: 10;
+  left: 50%;
+  bottom: 0;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin-left: -24px;
+  border-radius: 50%;
+  background: var(--foreground);
+  color: #fff;
+  font-weight: 700;
+  box-shadow: 0 0 0 4px var(--background);
+  transition: background 0.3s;
+}
+.pc-add.has-items, .pc-add:not(:disabled):hover { background: var(--primary); }
+.pc-add:disabled { background: oklch(0.8 0.01 285); cursor: not-allowed; }
+@media (hover: hover) {
+  .pc:hover { z-index: 2; }
+  .pc:hover .pc-card { box-shadow: 0 26px 44px -26px oklch(0.35 0.14 285 / 0.5); }
+  .pc:not(.is-out):hover .pc-item:not(.is-framed) img {
+    transform: translateY(-3%) scale(1.07) rotateY(calc(var(--tx, 0) * 16deg)) rotateX(calc(var(--ty, 0) * -9deg));
+    filter: drop-shadow(calc(var(--tx, 0) * -8px) 20px 13px oklch(0.25 0.05 285 / 0.3));
+  }
+}
+@keyframes pc-in { from { opacity: 0; transform: translateY(14px) scale(0.92); } }
+@media (prefers-reduced-motion: reduce) {
+  .pc-item { animation: none; }
+  .pc-item img { transition: none; transform: none !important; }
+}

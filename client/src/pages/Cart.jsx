@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
+import RollingNumber from "../components/RollingNumber";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import { ImageOff, Minus, Plus, ShoppingCart, Trash2, ArrowLeft } from "lucide-react";
@@ -25,7 +27,7 @@ const Cart = () => {
       await createUserCart({ cart: carts });
       navigate("/checkout");
     } catch (err) {
-      console.log(err);
+      console.error(err);
       toast.warning(err.response?.data?.message || "บันทึกตะกร้าไม่สำเร็จ");
     } finally {
       setSaving(false);
@@ -34,7 +36,7 @@ const Cart = () => {
 
   if (carts.length === 0) {
     return (
-      <div className="mx-auto flex max-w-md flex-col items-center gap-4 rounded-3xl bg-white px-6 py-16 text-center shadow-sm ring-1 ring-black/5">
+      <div className="mx-auto flex max-w-md flex-col items-center gap-4 rounded-3xl surface px-6 py-16 text-center">
         <span className="flex size-16 items-center justify-center rounded-full bg-secondary text-primary">
           <ShoppingCart size={28} />
         </span>
@@ -63,68 +65,73 @@ const Cart = () => {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_360px]">
         {/* รายการสินค้า */}
         <div className="space-y-3">
-          {carts.map((item) => (
-            <div
-              key={item.id}
-              className="flex gap-3 rounded-2xl bg-white p-3 shadow-sm ring-1 ring-black/5 sm:gap-4"
-            >
-              <div className="size-20 shrink-0 overflow-hidden rounded-xl bg-muted/60 sm:size-24">
-                {item.images?.length > 0 ? (
-                  <img src={item.images[0].url} alt={item.title} className="h-full w-full object-contain p-2" />
-                ) : (
-                  <div className="flex h-full items-center justify-center text-muted-foreground">
-                    <ImageOff size={24} />
-                  </div>
-                )}
-              </div>
-
-              <div className="flex min-w-0 flex-1 flex-col justify-between">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <p className="line-clamp-2 font-semibold leading-snug">{item.title}</p>
-                    <p className="text-sm text-muted-foreground">{priceFormat(item.price)} / ชิ้น</p>
-                  </div>
-                  <button
-                    onClick={() => actionRemoveProduct(item.id)}
-                    aria-label="ลบสินค้า"
-                    className="-mr-1 -mt-1 shrink-0 rounded-full p-2 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
-                  >
-                    <Trash2 size={18} />
-                  </button>
+          <AnimatePresence initial={false}>
+            {carts.map((item) => (
+              <motion.div
+                key={item.id}
+                layout
+                exit={{ opacity: 0, x: 80, scale: 0.94, transition: { duration: 0.25 } }}
+                transition={{ type: "spring", stiffness: 380, damping: 34 }}
+                className="flex gap-3 rounded-2xl surface p-3 sm:gap-4"
+              >
+                <div className="size-20 shrink-0 overflow-hidden rounded-xl studio sm:size-24">
+                  {item.images?.length > 0 ? (
+                    <img src={item.images[0].url} alt={item.title} className="h-full w-full object-contain p-2 mix-blend-multiply" />
+                  ) : (
+                    <div className="flex h-full items-center justify-center text-muted-foreground">
+                      <ImageOff size={24} />
+                    </div>
+                  )}
                 </div>
 
-                <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center rounded-full bg-muted p-1">
+                <div className="flex min-w-0 flex-1 flex-col justify-between">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="line-clamp-2 font-semibold leading-snug">{item.title}</p>
+                      <p className="text-sm text-muted-foreground">{priceFormat(item.price)} / ชิ้น</p>
+                    </div>
                     <button
-                      onClick={() => actionUpdateQuantity(item.id, item.count - 1)}
-                      disabled={item.count <= 1}
-                      aria-label="ลดจำนวน"
-                      className="flex size-7 items-center justify-center rounded-full bg-white shadow-sm disabled:opacity-40"
+                      onClick={() => actionRemoveProduct(item.id)}
+                      aria-label="ลบสินค้า"
+                      className="-mr-1 -mt-1 shrink-0 rounded-full p-2 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
                     >
-                      <Minus size={14} />
-                    </button>
-                    <span className="w-10 text-center text-sm font-semibold">{item.count}</span>
-                    <button
-                      onClick={() =>
-                        item.quantity !== undefined && item.count >= item.quantity
-                          ? warnStockLimit(toast, item)
-                          : actionUpdateQuantity(item.id, item.count + 1)
-                      }
-                      aria-label="เพิ่มจำนวน"
-                      className="flex size-7 items-center justify-center rounded-full bg-white shadow-sm disabled:opacity-40"
-                    >
-                      <Plus size={14} />
+                      <Trash2 size={18} />
                     </button>
                   </div>
-                  <span className="font-bold text-primary">{priceFormat(item.price * item.count)}</span>
+
+                  <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center rounded-full bg-muted p-1">
+                      <button
+                        onClick={() => actionUpdateQuantity(item.id, item.count - 1)}
+                        disabled={item.count <= 1}
+                        aria-label="ลดจำนวน"
+                        className="flex size-7 items-center justify-center rounded-full bg-white shadow-sm disabled:opacity-40"
+                      >
+                        <Minus size={14} />
+                      </button>
+                      <span className="w-10 text-center text-sm font-semibold"><RollingNumber value={item.count} /></span>
+                      <button
+                        onClick={() =>
+                          item.quantity !== undefined && item.count >= item.quantity
+                            ? warnStockLimit(toast, item)
+                            : actionUpdateQuantity(item.id, item.count + 1)
+                        }
+                        aria-label="เพิ่มจำนวน"
+                        className="flex size-7 items-center justify-center rounded-full bg-white shadow-sm disabled:opacity-40"
+                      >
+                        <Plus size={14} />
+                      </button>
+                    </div>
+                    <span className="font-bold text-primary"><RollingNumber value={item.price * item.count} format={priceFormat} /></span>
+                  </div>
                 </div>
-              </div>
-            </div>
-          ))}
+              </motion.div>
+            ))}
+          </AnimatePresence>
         </div>
 
         {/* สรุปยอด */}
-        <aside className="h-fit space-y-4 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-black/5 lg:sticky lg:top-24">
+        <aside className="h-fit space-y-4 rounded-2xl surface p-5 lg:sticky lg:top-24">
           <h2 className="text-lg font-bold">สรุปคำสั่งซื้อ</h2>
           <div className="space-y-2 text-sm">
             <div className="flex justify-between text-muted-foreground">
@@ -138,7 +145,7 @@ const Cart = () => {
           </div>
           <div className="flex items-center justify-between border-t pt-4">
             <span className="font-semibold">รวมสุทธิ</span>
-            <span className="text-2xl font-extrabold">{priceFormat(getTotalPrice())}</span>
+            <span className="text-2xl font-extrabold"><RollingNumber value={getTotalPrice()} format={priceFormat} /></span>
           </div>
 
           {user ? (

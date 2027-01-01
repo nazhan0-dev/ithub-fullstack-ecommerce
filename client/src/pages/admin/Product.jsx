@@ -65,7 +65,7 @@ const Product = () => {
       setShowForm(false);
       getProduct(100);
     } catch (error) {
-      console.log(error);
+      console.error(error);
       toast.error(error.response?.data?.message || "เพิ่มสินค้าไม่สำเร็จ");
     } finally {
       setSubmitting(false);
@@ -88,7 +88,7 @@ const Product = () => {
       toast.success("ลบสินค้าเรียบร้อย");
       getProduct(100);
     } catch (error) {
-      console.log(error);
+      console.error(error);
       toast.error("ลบสินค้าไม่สำเร็จ");
     }
   };
@@ -164,7 +164,7 @@ const Product = () => {
         </div>
 
         {/* มือถือ: แสดงเป็นการ์ด */}
-        <ul className="divide-y md:hidden">
+        <ul className="divide-y xl:hidden">
           {filtered.map((item) => (
             <li key={item.id} className="flex gap-3 p-4">
               <div className="size-16 shrink-0 overflow-hidden rounded-lg bg-white ring-1 ring-black/5">
@@ -199,7 +199,7 @@ const Product = () => {
           ))}
         </ul>
 
-        <div className="hidden overflow-x-auto md:block">
+        <div className="hidden overflow-x-auto xl:block">
           <table className="w-full text-sm">
             <thead className="bg-muted/50 text-left text-xs uppercase text-muted-foreground">
               <tr>

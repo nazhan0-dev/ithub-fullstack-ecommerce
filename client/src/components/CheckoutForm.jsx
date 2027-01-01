@@ -2,8 +2,8 @@ import { useState } from "react";
 import { PaymentElement, useStripe, useElements } from "@stripe/react-stripe-js";
 import { toast } from "react-toastify";
 import { useNavigate } from "react-router-dom";
-import { Lock } from "lucide-react";
-import "../stripe.css";
+import { Loader2, Lock } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { saveOrder } from "../api/user";
 import useEcomStore from "../store/ecom-store";
 
@@ -41,7 +41,7 @@ export default function CheckoutForm() {
         toast.warning("ชำระเงินไม่สำเร็จ");
       }
     } catch (err) {
-      console.log(err);
+      console.error(err);
       toast.error(err.response?.data?.message || "เกิดข้อผิดพลาดในการบันทึกคำสั่งซื้อ");
     } finally {
       setIsLoading(false);
@@ -49,15 +49,14 @@ export default function CheckoutForm() {
   };
 
   return (
-    <form className="space-y-6" id="payment-form" onSubmit={handleSubmit}>
-      <PaymentElement id="payment-element" options={{ layout: "tabs" }} />
-      <button className="stripe-button" disabled={isLoading || !stripe || !elements} id="submit">
-        <span id="button-text">
-          {isLoading ? <div className="spinner" id="spinner"></div> : "ชำระเงิน"}
-        </span>
-      </button>
-      {message && <div id="payment-message">{message}</div>}
-      <p className="secure-badge">
+    <form className="space-y-5" onSubmit={handleSubmit}>
+      <PaymentElement options={{ layout: "tabs" }} />
+      <Button disabled={isLoading || !stripe || !elements} className="h-12 w-full rounded-full text-base">
+        {isLoading && <Loader2 className="animate-spin" />}
+        {isLoading ? "กำลังชำระเงิน..." : "ชำระเงิน"}
+      </Button>
+      {message && <p role="alert" className="text-center text-sm text-destructive">{message}</p>}
+      <p className="flex items-center justify-center gap-1.5 text-xs text-muted-foreground">
         <Lock size={12} /> ชำระเงินอย่างปลอดภัยผ่าน Stripe
       </p>
     </form>

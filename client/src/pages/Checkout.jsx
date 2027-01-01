@@ -32,7 +32,7 @@ const Checkout = () => {
         // โค้ดที่เคยใส่ใช้ไม่ได้แล้ว (หมดอายุ/ครบจำนวน) -> ระบบถอดออกให้ แจ้งเหตุผล
         if (res.data.couponError) toast.info(`ถอดโค้ดส่วนลดออกแล้ว: ${res.data.couponError}`);
       })
-      .catch((err) => console.log(err));
+      .catch((err) => console.error(err));
   }, [user]);
 
   if (!user) {
@@ -52,11 +52,11 @@ const Checkout = () => {
     }
     setSaving(true);
     try {
-      const res = await saveAddress(address.trim());
-      toast.success(res.data.message || "บันทึกที่อยู่เรียบร้อย");
+      await saveAddress(address.trim());
+      toast.success("บันทึกที่อยู่เรียบร้อย");
       setAddressSaved(true);
     } catch (err) {
-      console.log(err);
+      console.error(err);
       toast.error("บันทึกที่อยู่ไม่สำเร็จ");
     } finally {
       setSaving(false);
@@ -76,7 +76,7 @@ const Checkout = () => {
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_400px]">
         {/* ที่อยู่ */}
-        <section className="h-fit space-y-4 rounded-2xl bg-white p-6 shadow-sm ring-1 ring-black/5">
+        <section className="h-fit space-y-4 rounded-2xl surface p-6">
           <h2 className="flex items-center gap-2 text-lg font-bold">
             <MapPin size={20} className="text-primary" /> ที่อยู่ในการจัดส่ง
           </h2>
@@ -103,7 +103,7 @@ const Checkout = () => {
         </section>
 
         {/* สรุปคำสั่งซื้อ */}
-        <aside className="h-fit space-y-4 rounded-2xl bg-white p-6 shadow-sm ring-1 ring-black/5">
+        <aside className="h-fit space-y-4 rounded-2xl surface p-6">
           <h2 className="text-lg font-bold">คำสั่งซื้อของคุณ</h2>
 
           <div className="max-h-72 space-y-3 overflow-y-auto pr-1">

@@ -1,55 +1,26 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { AnimatePresence, motion } from "motion/react";
-import { Check, Loader2, TicketPercent } from "lucide-react";
+import { motion } from "motion/react";
+import { Loader2, TicketPercent } from "lucide-react";
 import { toast } from "react-toastify";
 import useEcomStore from "../store/ecom-store";
 import { collectCoupon, listAvailableCoupons, listCouponCenter, myCoupons } from "../api/coupon";
-import CouponTicket from "../components/CouponTicket";
+import CouponTicket, { CouponStamp } from "../components/CouponTicket";
 import { cn } from "@/lib/utils";
 
-// จุดเล็ก ๆ กระจายออกตอนกดเก็บ
-const Burst = () => (
-  <span className="pointer-events-none absolute inset-0">
-    {Array.from({ length: 8 }).map((_, i) => {
-      const a = (i / 8) * Math.PI * 2;
-      return (
-        <motion.span
-          key={i}
-          initial={{ x: 0, y: 0, scale: 1, opacity: 1 }}
-          animate={{ x: Math.cos(a) * 28, y: Math.sin(a) * 28, scale: 0, opacity: 0 }}
-          transition={{ duration: 0.6, ease: "easeOut" }}
-          className={cn("absolute left-1/2 top-1/2 size-1.5 rounded-full", i % 2 ? "bg-primary" : "bg-fuchsia-400")}
-        />
-      );
-    })}
-  </span>
-);
-
-const CollectButton = ({ collected, busy, justCollected, onClick }) => (
-  <motion.button
-    whileTap={{ scale: 0.9 }}
-    onClick={onClick}
-    disabled={collected || busy}
-    className={cn(
-      "relative inline-flex h-9 shrink-0 items-center justify-center gap-1 rounded-full px-4 text-sm font-semibold transition-colors",
-      collected ? "bg-emerald-50 text-emerald-700" : "bg-primary text-primary-foreground shadow-md shadow-primary/30 hover:bg-primary/90",
-    )}
-  >
-    <AnimatePresence mode="popLayout" initial={false}>
-      <motion.span
-        key={collected ? "done" : busy ? "busy" : "collect"}
-        initial={{ scale: 0.5, opacity: 0 }}
-        animate={{ scale: 1, opacity: 1 }}
-        exit={{ scale: 0.5, opacity: 0 }}
-        className="inline-flex items-center gap-1"
-      >
-        {busy ? <Loader2 size={15} className="animate-spin" /> : collected ? <><Check size={15} strokeWidth={3} /> เก็บแล้ว</> : "เก็บ"}
-      </motion.span>
-    </AnimatePresence>
-    {justCollected && <Burst />}
-  </motion.button>
-);
+const CollectButton = ({ collected, busy, justCollected, onClick }) =>
+  collected ? (
+    <CouponStamp fresh={justCollected} />
+  ) : (
+    <motion.button
+      whileTap={{ scale: 0.92 }}
+      onClick={onClick}
+      disabled={busy}
+      className="inline-flex h-11 shrink-0 items-center justify-center rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
+    >
+      {busy ? <Loader2 size={16} className="animate-spin" /> : "เก็บ"}
+    </motion.button>
+  );
 
 // หน้าเก็บคูปอง (/coupons) + คูปองของฉัน (/coupons?tab=mine)
 const Coupons = () => {
@@ -106,23 +77,10 @@ const Coupons = () => {
   return (
     <div className="mx-auto max-w-4xl space-y-5">
       {/* หัวหน้า */}
-      <motion.div
-        initial={{ opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-primary via-violet-500 to-fuchsia-500 p-6 text-white sm:p-8"
-      >
-        <motion.span
-          animate={{ rotate: [0, -8, 8, 0], y: [0, -4, 0] }}
-          transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
-          className="absolute -right-4 -top-4 opacity-20"
-        >
-          <TicketPercent size={150} strokeWidth={1.2} />
-        </motion.span>
-        <div className="relative space-y-1">
-          <h1 className="text-2xl font-extrabold sm:text-3xl">เก็บคูปองส่วนลด</h1>
-          <p className="text-sm text-white/85">กดเก็บไว้ แล้วเลือกใช้ได้ตอนชำระเงิน ไม่ต้องจำโค้ด</p>
-        </div>
-      </motion.div>
+      <div className="rounded-3xl bg-primary p-6 text-white sm:p-8">
+        <h1 className="text-2xl font-extrabold sm:text-3xl">เก็บคูปองส่วนลด</h1>
+        <p className="mt-1 text-sm text-white/85">กดเก็บไว้ แล้วเลือกใช้ได้ตอนชำระเงิน ไม่ต้องจำโค้ด</p>
+      </div>
 
       {/* แท็บ */}
       {user && (
@@ -165,6 +123,7 @@ const Coupons = () => {
                 key={c.id}
                 index={i}
                 coupon={c}
+                shake={justId === c.id}
                 action={
                   <CollectButton
                     collected={c.collected}
@@ -222,10 +181,8 @@ const Coupons = () => {
 };
 
 const Empty = ({ text, action }) => (
-  <div className="flex flex-col items-center gap-3 rounded-3xl bg-white py-14 text-center text-sm text-muted-foreground shadow-sm ring-1 ring-black/5">
-    <motion.span animate={{ y: [0, -6, 0] }} transition={{ duration: 2, repeat: Infinity }}>
-      <TicketPercent size={40} strokeWidth={1.5} />
-    </motion.span>
+  <div className="flex flex-col items-center gap-3 rounded-3xl surface py-14 text-center text-sm text-muted-foreground">
+    <TicketPercent size={40} strokeWidth={1.5} />
     {text}
     {action && (
       <button onClick={action.onClick} className="font-semibold text-primary hover:underline">{action.label}</button>

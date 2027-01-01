@@ -1,4 +1,4 @@
-// ส่วนหัว/ท้ายของฟอร์ม Login / Register (กรอบและแผงสีม่วงอยู่ใน layouts/AuthLayout.jsx)
+// ส่วนหัว/ท้ายของฟอร์ม Login / Register (กรอบและโต๊ะคอมอยู่ใน layouts/AuthLayout.jsx)
 const AuthShell = ({ title, subtitle, children, footer }) => (
   <div>
     <div className="mb-6 space-y-1">

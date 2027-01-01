@@ -262,7 +262,7 @@ const Coupons = () => {
             return (
               // หน้าตาแบบตั๋ว: ฝั่งซ้ายเป็นมูลค่าส่วนลด
               <Panel key={c.id} className={cn("flex overflow-hidden", !c.isActive && "opacity-60")}>
-                <div className="flex w-24 shrink-0 flex-col items-center justify-center border-r-2 border-dashed bg-gradient-to-br from-primary to-violet-500 p-3 text-center text-white">
+                <div className="flex w-24 shrink-0 flex-col items-center justify-center border-r-2 border-dashed bg-primary p-3 text-center text-white">
                   <span className="text-2xl font-extrabold leading-none">
                     {c.type === "percent" ? `${c.value}%` : `฿${c.value.toLocaleString()}`}
                   </span>

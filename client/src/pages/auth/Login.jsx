@@ -5,6 +5,8 @@ import useEcomStore from "../../store/ecom-store";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import AuthShell from "./AuthShell";
+import PasswordInput from "../../components/auth/PasswordInput";
+import { useAuthScene } from "../../components/auth/sceneContext";
 
 const Login = () => {
   const navigate = useNavigate();
@@ -12,6 +14,7 @@ const Login = () => {
   const actionLogin = useEcomStore((state) => state.actionLogin);
   const [form, setForm] = useState({ email: "", password: "" });
   const [loading, setLoading] = useState(false);
+  const scene = useAuthScene(); // จอคอมข้างฟอร์ม
 
   const handleChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value });
@@ -20,17 +23,21 @@ const Login = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
+    scene.setStatus("loading");
     try {
       const res = await actionLogin(form);
       const role = res.data.payload.role;
+      scene.setStatus("success");
       toast.success("ยินดีต้อนรับกลับมา!");
+      await new Promise((r) => setTimeout(r, 900)); // ให้เห็นจอปลดล็อกก่อนเปลี่ยนหน้า
       if (role === "admin") {
         navigate("/admin");
       } else {
         navigate(location.state?.from || "/", { replace: true });
       }
     } catch (error) {
-      console.log(error);
+      console.error(error);
+      scene.setStatus("error");
       toast.error(error.response?.data?.message || "เข้าสู่ระบบไม่สำเร็จ");
     } finally {
       setLoading(false);
@@ -58,7 +65,7 @@ const Login = () => {
         </div>
         <div className="space-y-1.5">
           <label htmlFor="password" className="text-sm font-medium">รหัสผ่าน</label>
-          <Input id="password" name="password" type="password" required autoComplete="current-password"
+          <PasswordInput id="password" name="password" required autoComplete="current-password"
             placeholder="••••••••" className="h-11" onChange={handleChange} />
         </div>
         <Button type="submit" disabled={loading} className="h-11 w-full rounded-full text-base font-semibold transition-transform active:scale-[0.97]">

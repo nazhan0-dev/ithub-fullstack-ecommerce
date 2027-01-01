@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { loadStripe } from "@stripe/stripe-js";
 import { Elements } from "@stripe/react-stripe-js";
-import { CreditCard } from "lucide-react";
 import { payment } from "../../api/stripe";
 import CheckoutForm from "../../components/CheckoutForm";
 import { priceFormat } from "../../utils/number";
@@ -34,7 +33,7 @@ const Payment = () => {
         setSummary(res.data);
       })
       .catch((err) => {
-        console.log(err);
+        console.error(err);
         setError(err.response?.data?.message || "ไม่สามารถเริ่มการชำระเงินได้ กรุณาลองใหม่อีกครั้ง");
       });
   }, []);
@@ -42,11 +41,8 @@ const Payment = () => {
   return (
     <div className="mx-auto max-w-lg space-y-5">
       <div className="text-center">
-        <span className="mx-auto mb-3 flex size-14 items-center justify-center rounded-2xl bg-secondary text-primary">
-          <CreditCard size={26} />
-        </span>
         <h1 className="text-2xl font-bold tracking-tight">ชำระเงิน</h1>
-        <p className="text-sm text-muted-foreground">กรอกข้อมูลบัตรเพื่อยืนยันคำสั่งซื้อ</p>
+        <p className="text-sm text-muted-foreground">เลือกวิธีชำระเงินเพื่อยืนยันคำสั่งซื้อ</p>
       </div>
 
       {summary && (
@@ -69,11 +65,11 @@ const Payment = () => {
         </div>
       )}
 
-      <div className="rounded-3xl bg-white p-6 shadow-sm ring-1 ring-black/5 sm:p-8">
+      <div className="rounded-3xl surface p-6 sm:p-8">
         {error ? (
           <p className="text-center text-sm text-destructive">{error}</p>
         ) : clientSecret ? (
-          <Elements options={{ clientSecret, appearance, loader: "auto" }} stripe={stripePromise}>
+          <Elements options={{ clientSecret, appearance, locale: "th", loader: "auto" }} stripe={stripePromise}>
             <CheckoutForm />
           </Elements>
         ) : (

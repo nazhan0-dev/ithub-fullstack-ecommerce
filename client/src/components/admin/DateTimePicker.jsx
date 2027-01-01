@@ -226,7 +226,7 @@ const DateTimePicker = ({
                       className={cn(
                         "mx-auto grid size-8 place-items-center rounded-full text-sm transition-colors",
                         selected
-                          ? "bg-primary font-semibold text-primary-foreground shadow-md shadow-primary/30"
+                          ? "bg-primary font-semibold text-primary-foreground"
                           : inMonth
                             ? "hover:bg-secondary hover:text-secondary-foreground"
                             : "text-muted-foreground/40 hover:bg-muted",

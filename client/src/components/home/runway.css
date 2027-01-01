@@ -1,0 +1,412 @@
+/* เวที "เลือกชิ้นที่ใช่" บนหน้าแรก — สินค้าชิ้นเดียวขนาดใหญ่บนฉากสตูดิโอสีมุก สีม่วงเฉพาะปุ่มหลัก */
+.rw {
+  --rw-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --rw-line: oklch(0.21 0.02 285 / 0.14);
+  /* ล้นออกจากกรอบ max-w-7xl ของหน้า (--rw-vw ตั้งจาก runwayEngine.js) */
+  width: var(--rw-vw, 100%);
+  margin-left: calc(50% - var(--rw-vw, 100%) / 2);
+  overflow: hidden;
+  /* ผนังไล่ลงมาต่อกับพื้นที่สว่างกว่า เหมือนฉากถ่ายสินค้า */
+  background:
+    radial-gradient(ellipse 46% 60% at 68% 40%, oklch(0.985 0.003 285), transparent),
+    linear-gradient(
+      oklch(0.915 0.008 285),
+      oklch(0.89 0.01 285) 66%,
+      oklch(0.945 0.006 285) 76%,
+      oklch(0.96 0.005 285)
+    );
+}
+.rw :focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}
+.rw-inner {
+  display: grid;
+  grid-template:
+    "heading stage" auto
+    "info stage" minmax(0, 1fr)
+    "controls mates" auto / minmax(0, 5fr) minmax(0, 7fr);
+  column-gap: 40px;
+  max-width: 1360px;
+  height: clamp(580px, calc(100vh - 65px), 780px);
+  margin-inline: auto;
+  padding: 40px 40px 0;
+}
+.rw-heading {
+  grid-area: heading;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+/* ---------- สินค้า ---------- */
+.rw-stage {
+  grid-area: stage;
+  position: relative;
+  container-type: size;
+  margin-bottom: 28px;
+  touch-action: pan-y;
+  user-select: none;
+  cursor: grab;
+}
+.rw-stage.is-dragging,
+.rw-stage.is-dragging a {
+  cursor: grabbing;
+}
+.rw-body {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  transform-origin: 50% 100%;
+  will-change: transform, opacity;
+  opacity: 0;
+  pointer-events: none;
+}
+/* ให้สินค้าทุกทรงดูใหญ่ใกล้เคียงกัน: พื้นที่เท่ากัน แต่ไม่สูงหรือกว้างเกินเวที */
+.rw-art {
+  position: relative;
+  width: min(94cqw, 92cqh * var(--ratio), 84cqh * var(--root));
+  aspect-ratio: var(--ratio);
+  pointer-events: auto;
+}
+.rw-art img {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: 50% 100%;
+  animation: rw-fade 0.6s ease-out;
+}
+/* เงาสองชั้น: เข้มตรงจุดที่แตะพื้น และนุ่มกว้างรอบตัว */
+.rw-art::before,
+.rw-art::after {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+}
+.rw-art::before {
+  inset: auto -7% -22px;
+  height: 52px;
+  background: radial-gradient(closest-side, oklch(0.3 0.03 285 / 0.3), transparent);
+}
+.rw-art::after {
+  inset: auto 3% -7px;
+  z-index: -1;
+  height: 16px;
+  background: radial-gradient(closest-side, oklch(0.15 0.03 285 / 0.6), transparent);
+}
+.rw-art.is-framed::before,
+.rw-art.is-framed::after {
+  display: none;
+}
+.rw-art.is-framed img {
+  border-radius: 20px;
+}
+
+/* ---------- ชื่อและราคา ---------- */
+.rw-info {
+  grid-area: info;
+  align-self: center;
+  position: relative;
+  z-index: 1;
+}
+.rw-text > * {
+  animation: rw-rise 0.8s var(--rw-ease) backwards;
+}
+.rw-text > :nth-child(2) { animation-delay: 60ms; }
+.rw-text > :nth-child(3) { animation-delay: 120ms; }
+.rw-text > :nth-child(4) { animation-delay: 180ms; }
+.rw-label {
+  margin-bottom: 8px;
+  font-size: 16px;
+  color: oklch(0.45 0.02 285);
+}
+.rw-title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  padding-bottom: 0.08em;
+  font-size: clamp(36px, 4.4vw, 60px);
+  font-weight: 600;
+  line-height: 1.12;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+.rw-title.is-long {
+  font-size: clamp(28px, 2.9vw, 40px);
+  line-height: 1.2;
+}
+.rw-intro {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  max-width: 44ch;
+  margin-top: 14px;
+  font-size: 16px;
+  line-height: 1.6;
+  color: oklch(0.42 0.02 285);
+}
+.rw-price {
+  margin-top: 20px;
+  font-size: clamp(26px, 2.4vw, 34px);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.rw-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 28px;
+  margin-top: 28px;
+}
+.rw-cta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-width: 200px;
+  min-height: 54px;
+  padding: 0 28px;
+  border-radius: 99px;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-weight: 500;
+  transition: filter 0.3s, transform 0.3s;
+}
+.rw-cta:hover {
+  filter: brightness(0.9);
+}
+.rw-cta:active {
+  transform: scale(0.98);
+}
+.rw-more {
+  padding-block: 11px;
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: var(--rw-line);
+  text-underline-offset: 6px;
+  transition: text-decoration-color 0.3s;
+}
+.rw-more:hover {
+  text-decoration-color: currentColor;
+}
+
+/* ---------- แถบล่าง ---------- */
+.rw-controls,
+.rw-mates {
+  display: flex;
+  align-items: center;
+  min-height: 100px;
+}
+.rw-controls {
+  grid-area: controls;
+  gap: 6px;
+  margin-left: -12px;
+}
+.rw-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  transition: background 0.3s;
+}
+.rw-icon:hover {
+  background: rgb(255 255 255 / 0.8);
+}
+.rw-ticks {
+  display: flex;
+  flex: 0 1 260px;
+  min-width: 0;
+}
+.rw-tick {
+  flex: 1;
+  height: 44px;
+  padding-inline: 3px;
+}
+.rw-bar {
+  display: block;
+  height: 2px;
+  overflow: hidden;
+  background: var(--rw-line);
+  transition: background 0.3s;
+}
+.rw-tick:hover .rw-bar {
+  background: oklch(0.21 0.02 285 / 0.4);
+}
+.rw-bar span {
+  display: block;
+  height: 100%;
+  background: var(--foreground);
+  transform: scaleX(0);
+  transform-origin: 0 0;
+}
+.rw-tick[aria-current="true"] .rw-bar span {
+  transform: none;
+}
+.is-playing .rw-tick[aria-current="true"] .rw-bar span {
+  animation: rw-fill 6s linear both;
+}
+.is-paused .rw-tick[aria-current="true"] .rw-bar span {
+  animation-play-state: paused;
+}
+.rw-mates {
+  grid-area: mates;
+  gap: 24px;
+  border-top: 1px solid var(--rw-line);
+}
+.rw-mates-title {
+  flex: none;
+  font-size: 14px;
+  color: oklch(0.45 0.02 285);
+}
+.rw-mates ul {
+  display: flex;
+  flex: 1;
+  gap: 20px;
+  min-width: 0;
+  animation: rw-fade 0.7s ease-out;
+}
+.rw-mate {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-width: 0;
+}
+.rw-mate-link {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.rw-mate-link:hover .font-medium {
+  color: var(--primary);
+}
+.rw-mate img {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  object-fit: contain;
+  mix-blend-mode: multiply; /* พื้นขาวของรูปกลืนกับฉาก */
+}
+.rw-all {
+  flex: none;
+  min-height: 48px;
+  padding: 4px 20px;
+  border: 1px solid oklch(0.21 0.02 285 / 0.3);
+  border-radius: 99px;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.35;
+  transition: background 0.3s, color 0.3s, border-color 0.3s;
+}
+.rw-all span {
+  display: block;
+}
+.rw-all-sum {
+  font-size: 13px;
+  font-weight: 400;
+  opacity: 0.75;
+}
+.rw-all:not(:disabled):hover {
+  border-color: var(--foreground);
+  background: var(--foreground);
+  color: #fff;
+}
+.rw-all:disabled {
+  border-color: transparent;
+  color: var(--primary);
+}
+
+/* ---------- จอเล็กลง ---------- */
+@media (max-width: 1180px) {
+  .rw-inner {
+    grid-template:
+      "heading stage" auto
+      "info stage" minmax(0, 1fr)
+      "controls stage" auto
+      "mates mates" auto / minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 24px;
+    height: 660px;
+    padding: 32px 28px 0;
+  }
+  .rw-controls { min-height: 72px; }
+}
+@media (max-width: 767px) {
+  .rw {
+    background:
+      radial-gradient(ellipse 70% 220px at 50% 200px, oklch(0.985 0.003 285), transparent),
+      linear-gradient(
+        oklch(0.915 0.008 285),
+        oklch(0.89 0.01 285) min(82vw, 400px),
+        oklch(0.945 0.006 285) min(98vw, 460px),
+        oklch(0.96 0.005 285)
+      );
+  }
+  .rw-inner {
+    display: flex;
+    flex-direction: column;
+    height: auto;
+    padding: 24px 20px 24px;
+  }
+  .rw-stage {
+    height: min(82vw, 400px);
+    margin: 12px 0 30px;
+  }
+  .rw-controls {
+    order: 1;
+    min-height: 44px;
+    margin-inline: -12px;
+  }
+  .rw-ticks { flex: 1; }
+  .rw-info {
+    order: 2;
+    align-self: stretch;
+    margin-top: 10px;
+  }
+  .rw-text { min-height: 190px; } /* ชื่อสั้นยาวต่างกัน ไม่ให้ปุ่มขยับตอนเปลี่ยนชิ้น */
+  .rw-label { margin-bottom: 4px; font-size: 15px; }
+  .rw-title { font-size: 34px; }
+  .rw-title.is-long { font-size: 24px; }
+  .rw-intro { margin-top: 8px; font-size: 15px; }
+  .rw-price { margin-top: 10px; }
+  .rw-actions { margin-top: 16px; }
+  .rw-cta { flex: 1; }
+  .rw-mates {
+    order: 3;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    margin-top: 24px;
+    padding-top: 18px;
+  }
+  .rw-mates ul { flex-direction: column; gap: 8px; }
+  .rw-all { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 6px; }
+}
+
+@keyframes rw-fade {
+  from { opacity: 0; }
+}
+@keyframes rw-rise {
+  from { opacity: 0; transform: translateY(18px); }
+}
+@keyframes rw-fill {
+  from { transform: scaleX(0); }
+  to { transform: none; }
+}
+
+/* ลดการเคลื่อนไหว: เหลือเฉพาะแถบเวลา (ทำงานเมื่อผู้ใช้กดเล่นเอง) */
+@media (prefers-reduced-motion: reduce) {
+  .rw * {
+    transition: none !important;
+  }
+  .rw-art img, .rw-text > *, .rw-mates ul {
+    animation: none !important;
+  }
+}

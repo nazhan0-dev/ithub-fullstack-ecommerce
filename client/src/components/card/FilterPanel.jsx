@@ -8,7 +8,7 @@ export const PRICE_MIN = 0;
 export const PRICE_MAX = 100000;
 
 const Section = ({ title, action, children }) => (
-  <div className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-black/5">
+  <div className="rounded-2xl surface p-5">
     <div className="mb-3 flex items-center justify-between">
       <h3 className="font-semibold">{title}</h3>
       {action}

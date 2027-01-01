@@ -15,7 +15,7 @@ const Manage = () => {
   const loadUsers = () => {
     getListAllUsers()
       .then((res) => setUsers(res.data))
-      .catch((err) => console.log(err));
+      .catch((err) => console.error(err));
   };
 
   useEffect(loadUsers, []);
@@ -26,7 +26,7 @@ const Manage = () => {
         toast.success("อัปเดตสถานะเรียบร้อย");
         loadUsers();
       })
-      .catch((err) => console.log(err));
+      .catch((err) => console.error(err));
   };
 
   const handleRole = (user, role) => {
@@ -35,7 +35,7 @@ const Manage = () => {
         toast.success("อัปเดตสิทธิ์เรียบร้อย");
         loadUsers();
       })
-      .catch((err) => console.log(err));
+      .catch((err) => console.error(err));
   };
 
   const q = keyword.trim().toLowerCase();

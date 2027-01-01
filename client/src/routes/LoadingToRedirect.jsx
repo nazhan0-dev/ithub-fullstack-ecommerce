@@ -18,7 +18,7 @@ const LoadingToRedirect = () => {
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-background p-4">
-      <div className="max-w-sm rounded-3xl bg-white p-8 text-center shadow-sm ring-1 ring-black/5">
+      <div className="max-w-sm rounded-3xl surface p-8 text-center">
         <span className="mx-auto mb-4 flex size-14 items-center justify-center rounded-full bg-destructive/10 text-destructive">
           <ShieldAlert size={28} />
         </span>

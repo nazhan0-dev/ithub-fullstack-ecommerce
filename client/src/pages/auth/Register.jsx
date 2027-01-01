@@ -8,6 +8,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import AuthShell from "./AuthShell";
+import PasswordInput from "../../components/auth/PasswordInput";
+import { useAuthScene } from "../../components/auth/sceneContext";
 import { registerUser } from "../../api/auth";
 
 const registerSchema = z
@@ -49,13 +51,17 @@ const Register = () => {
   const score = password && zxcvbn ? zxcvbn(password).score : 0;
   const barColor = score <= 1 ? "bg-red-500" : score <= 2 ? "bg-amber-400" : "bg-emerald-500";
 
+  // ไฟคีย์บอร์ดข้างฟอร์มติดเพิ่มตามความแข็งแรงของรหัสผ่าน
+  const { setLevel } = useAuthScene();
+  useEffect(() => setLevel(password ? score + 1 : 0), [password, score, setLevel]);
+
   const onSubmit = async (data) => {
     try {
-      const res = await registerUser(data);
-      toast.success(typeof res.data === "string" ? res.data : "สมัครสมาชิกสำเร็จ");
+      await registerUser(data);
+      toast.success("สมัครสมาชิกสำเร็จ เข้าสู่ระบบได้เลย");
       navigate("/login");
     } catch (error) {
-      console.log(error);
+      console.error(error);
       toast.error(error.response?.data?.message || "สมัครสมาชิกไม่สำเร็จ");
     }
   };
@@ -80,7 +86,7 @@ const Register = () => {
         </Field>
 
         <Field id="password" label="รหัสผ่าน" error={errors.password}>
-          <Input id="password" type="password" placeholder="อย่างน้อย 8 ตัวอักษร" autoComplete="new-password"
+          <PasswordInput id="password" placeholder="อย่างน้อย 8 ตัวอักษร" autoComplete="new-password"
             aria-invalid={!!errors.password} className="h-11" {...register("password")} />
           {password.length > 0 && (
             <div className="space-y-1 pt-1">
@@ -95,7 +101,7 @@ const Register = () => {
         </Field>
 
         <Field id="confirmPassword" label="ยืนยันรหัสผ่าน" error={errors.confirmPassword}>
-          <Input id="confirmPassword" type="password" placeholder="กรอกรหัสผ่านอีกครั้ง" autoComplete="new-password"
+          <PasswordInput id="confirmPassword" placeholder="กรอกรหัสผ่านอีกครั้ง" autoComplete="new-password"
             aria-invalid={!!errors.confirmPassword} className="h-11" {...register("confirmPassword")} />
         </Field>
 

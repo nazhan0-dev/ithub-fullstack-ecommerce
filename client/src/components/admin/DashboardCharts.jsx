@@ -1,5 +1,5 @@
 import { useState } from "react";
-import moment from "moment";
+import { dateFormat, monthFormat } from "../../utils/dateformat";
 import { priceFormat, numberFormat } from "../../utils/number";
 import { cn } from "@/lib/utils";
 
@@ -9,18 +9,21 @@ export const RevenueChart = ({ orders, days, onShowLonger }) => {
 
   // ช่วงยาวกว่า 90 วัน -> รวมเป็นรายเดือน, ไม่งั้นรายวัน (ช่วงที่ไม่มียอดขาย = 0)
   const monthly = days > 90;
-  const unit = monthly ? "months" : "days";
-  const keyFmt = monthly ? "YYYY-MM" : "YYYY-MM-DD";
+  const keyOf = (d) => [d.getFullYear(), d.getMonth(), monthly ? 1 : d.getDate()].join("-");
+  const today = new Date();
   const n = monthly ? 12 : days;
   const buckets = Array.from({ length: n }, (_, i) => {
-    const d = moment().startOf(monthly ? "month" : "day").subtract(n - 1 - i, unit);
-    return { key: d.format(keyFmt), date: d, total: 0, count: 0 };
+    const ago = n - 1 - i;
+    const d = monthly
+      ? new Date(today.getFullYear(), today.getMonth() - ago, 1)
+      : new Date(today.getFullYear(), today.getMonth(), today.getDate() - ago);
+    return { key: keyOf(d), date: d, total: 0, count: 0 };
   });
   const index = Object.fromEntries(buckets.map((b, i) => [b.key, i]));
   orders
     .filter((o) => o.orderStatus !== "Cancelled")
     .forEach((o) => {
-      const i = index[moment(o.createdAt).format(keyFmt)];
+      const i = index[keyOf(new Date(o.createdAt))];
       if (i !== undefined) {
         buckets[i].total += o.cartTotal;
         buckets[i].count += 1;
@@ -47,8 +50,8 @@ export const RevenueChart = ({ orders, days, onShowLonger }) => {
   const step = niceStep(max / 3);
   const top = Math.max(step * 3, step);
   const labelEvery = monthly ? 1 : days > 30 ? 10 : days > 14 ? 5 : days > 7 ? 2 : 1;
-  const dateLabel = (d) => (monthly ? d.format("MMM") : d.format("D/M"));
-  const tipLabel = (d) => (monthly ? d.format("MMMM YYYY") : d.format("D MMM YYYY"));
+  const dateLabel = (d) => (monthly ? monthFormat(d) : `${d.getDate()}/${d.getMonth() + 1}`);
+  const tipLabel = (d) => (monthly ? `${monthFormat(d)} ${d.getFullYear()}` : dateFormat(d));
 
   return (
     <div className="relative">

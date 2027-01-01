@@ -1,8 +1,13 @@
-import moment from "moment";
+const monthName = new Intl.DateTimeFormat("en-US", { month: "short" });
 
+// 5 Jan 2027
 export function dateFormat(date) {
-  return moment(date).format("D MMM YYYY");
+  const d = new Date(date);
+  return `${d.getDate()} ${monthName.format(d)} ${d.getFullYear()}`;
 }
+
+// Jan
+export const monthFormat = (date) => monthName.format(new Date(date));
 
 // เวลาแบบ "x นาทีที่แล้ว" (ใช้ในรายการแจ้งเตือน)
 export function timeAgo(date) {

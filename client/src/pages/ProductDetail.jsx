@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, Bell, BellOff, ChevronLeft, ChevronRight, ImageOff, Loader2, Minus, Plus, ShoppingCart, Zap } from "lucide-react";
+import { ArrowLeft, Bell, BellOff, Loader2, Minus, Plus, ShoppingBag } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import { toast } from "react-toastify";
 import { readProduct } from "../api/product";
 import { getRestockAlert, setRestockAlert } from "../api/user";
 import { warnStockLimit } from "../utils/product";
-import HeartButton from "../components/HeartButton";
+import ProductStage from "../components/product/ProductStage";
+import { flyToCart } from "../utils/flyToCart";
 import useEcomStore from "../store/ecom-store";
 import { priceFormat } from "../utils/number";
 import { cn } from "@/lib/utils";
@@ -35,7 +36,6 @@ const ProductDetail = ({ id }) => {
     const t = setTimeout(() => setActive((a) => (a + 1) % imageCount), 4000);
     return () => clearTimeout(t);
   }, [active, imageCount, hovering, reduceMotion]);
-  const go = (step) => setActive((a) => (a + step + imageCount) % imageCount);
 
   useEffect(() => {
     let cancelled = false;
@@ -93,6 +93,7 @@ const ProductDetail = ({ id }) => {
     const amount = Math.min(qty, canAdd);
     if (!inCart) actionAddtoCart(product);
     actionUpdateQuantity(product.id, inCart + amount);
+    flyToCart(document.querySelector(".pd-item img"));
     toast.success(`เพิ่มลงตะกร้าแล้ว ${amount} ชิ้น`);
     setQty(1);
     return true;
@@ -133,185 +134,51 @@ const ProductDetail = ({ id }) => {
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.3 }}
-        className="grid gap-6 rounded-3xl bg-white p-4 shadow-sm ring-1 ring-black/5 sm:p-6 md:grid-cols-2 md:gap-10"
+        className="pd studio"
       >
-        {/* รูปสินค้า */}
-        <div className="min-w-0 space-y-3">
-          <div
-            className="group relative aspect-square overflow-hidden rounded-2xl bg-muted/60"
-            onMouseEnter={() => setHovering(true)}
-            onMouseLeave={() => setHovering(false)}
-          >
-            {images.length > 0 ? (
-              <motion.img
-                key={images[active]?.url}
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                src={images[active]?.url}
-                alt={product.title}
-                draggable={false}
-                // ปัดซ้าย/ขวาเพื่อเปลี่ยนรูป (มือถือ / ลากเมาส์)
-                drag={images.length > 1 ? "x" : false}
-                dragConstraints={{ left: 0, right: 0 }}
-                dragElastic={0.3}
-                onDragEnd={(_, info) => {
-                  if (info.offset.x < -50) go(1);
-                  else if (info.offset.x > 50) go(-1);
-                }}
-                className={cn("h-full w-full object-contain p-6", images.length > 1 && "cursor-grab active:cursor-grabbing")}
-              />
-            ) : (
-              <div className="flex h-full flex-col items-center justify-center gap-2 text-muted-foreground">
-                <ImageOff size={40} />
-                <span className="text-sm">ไม่มีรูปภาพ</span>
-              </div>
-            )}
-            {images.length > 1 && (
-              <>
-                {[
-                  { step: -1, Icon: ChevronLeft, label: "รูปก่อนหน้า", side: "left-3" },
-                  { step: 1, Icon: ChevronRight, label: "รูปถัดไป", side: "right-3" },
-                ].map(({ step, Icon, label, side }) => (
-                  <button
-                    key={step}
-                    onClick={() => go(step)}
-                    aria-label={label}
-                    className={cn(
-                      "absolute top-1/2 z-10 grid size-9 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-foreground shadow-md transition hover:bg-white md:opacity-0 md:group-hover:opacity-100",
-                      side,
-                    )}
-                  >
-                    <Icon size={18} />
-                  </button>
-                ))}
-                <span className="absolute bottom-3 right-3 z-10 rounded-full bg-black/50 px-2.5 py-0.5 text-xs font-medium text-white">
-                  {active + 1} / {images.length}
-                </span>
-              </>
-            )}
-            {outOfStock && (
-              <span className="pointer-events-none absolute inset-0 flex items-center justify-center bg-white/60 text-lg font-semibold text-muted-foreground">
-                สินค้าหมด
-              </span>
-            )}
-          </div>
+        <ProductStage product={product} images={images} active={active} onSelect={setActive} onHover={setHovering} outOfStock={outOfStock} />
 
-          {images.length > 1 && (
-            <div className="flex gap-3 overflow-x-auto p-1">
-              {images.map((img, i) => (
-                <button
-                  key={img.id ?? img.url}
-                  onClick={() => setActive(i)}
-                  aria-label={`ดูรูปที่ ${i + 1}`}
-                  className={cn(
-                    "size-16 shrink-0 overflow-hidden rounded-xl border-2 bg-white transition sm:size-20",
-                    i === active ? "border-primary" : "border-border hover:border-primary/40",
-                  )}
-                >
-                  <img src={img.url} alt="" className="h-full w-full object-contain p-1.5" />
-                </button>
-              ))}
-            </div>
+        {/* แผงข้อมูลสินค้า */}
+        <div className="pd-panel">
+          {!outOfStock && (
+            <motion.button onClick={addToCart} whileTap={{ scale: 0.88 }} aria-label="ใส่ตะกร้า" title="ใส่ตะกร้า" className="pd-bag">
+              <ShoppingBag size={22} />
+              {inCart > 0 && <span>{inCart}</span>}
+            </motion.button>
           )}
-        </div>
-
-        {/* ข้อมูลสินค้า */}
-        <div className="flex min-w-0 flex-col gap-4">
-          <div className="space-y-2">
-            {product.category && (
-              <Link
-                to="/shop"
-                className="inline-block rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary"
-              >
-                {product.category.name}
-              </Link>
-            )}
-            <div className="flex items-start justify-between gap-3">
-              <h1 className="text-2xl font-bold leading-tight sm:text-3xl">{product.title}</h1>
-              <HeartButton productId={product.id} className="size-11 shrink-0" size={22} />
-            </div>
-            <p className="text-sm text-muted-foreground">ขายแล้ว {product.sold} ชิ้น</p>
-          </div>
-
-          <p className="text-3xl font-extrabold text-primary">{priceFormat(product.price)}</p>
-
-          <div className="text-sm">
-            {outOfStock ? (
-              <span className="font-semibold text-destructive">สินค้าหมด</span>
-            ) : (
-              <span className="text-muted-foreground">
-                คงเหลือ <span className="font-semibold text-foreground">{product.quantity}</span> ชิ้น
-                {inCart > 0 && <> · อยู่ในตะกร้าแล้ว {inCart} ชิ้น</>}
-              </span>
-            )}
-          </div>
-
+          {product.category && (
+            <Link to={`/shop?category=${product.category.id}`} className="text-sm font-medium text-muted-foreground hover:text-primary">
+              {product.category.name}
+            </Link>
+          )}
+          <h1 className="mt-1 pr-16 text-2xl font-bold leading-tight sm:text-3xl">{product.title}</h1>
           {product.description && (
-            <div className="space-y-1 border-t pt-4">
-              <h2 className="font-semibold">รายละเอียดสินค้า</h2>
-              <p className="whitespace-pre-line text-sm leading-relaxed text-muted-foreground">
-                {product.description}
-              </p>
-            </div>
+            <p className="mt-3 pd-desc whitespace-pre-line text-sm leading-relaxed text-muted-foreground">{product.description}</p>
           )}
+          <p className="mt-4 text-sm text-muted-foreground">
+            {outOfStock ? <span className="font-semibold text-destructive">สินค้าหมด</span> : <>คงเหลือ {product.quantity} ชิ้น</>} · ขายแล้ว {product.sold} ชิ้น
+            {inCart > 0 && <> · ในตะกร้า {inCart} ชิ้น</>}
+          </p>
 
-          <div className="mt-auto space-y-3 border-t pt-4">
+          <div className="mt-5 flex items-center justify-between gap-3">
+            <p className="text-3xl font-bold tabular-nums">{priceFormat(product.price)}</p>
             {!outOfStock && canAdd > 0 && (
-              <div className="flex items-center gap-3">
-                <span className="text-sm font-semibold">จำนวน</span>
-                <div className="flex items-center rounded-full ring-1 ring-border">
-                  <button
-                    onClick={() => setQty((q) => Math.max(1, q - 1))}
-                    disabled={qty <= 1}
-                    aria-label="ลดจำนวน"
-                    className="grid size-9 place-items-center rounded-full hover:bg-muted disabled:opacity-40"
-                  >
-                    <Minus size={15} />
-                  </button>
-                  <span className="w-10 text-center font-semibold">{Math.min(qty, canAdd)}</span>
-                  <button
-                    onClick={() => (qty >= canAdd ? warnStockLimit(toast, product) : setQty(qty + 1))}
-                    aria-label="เพิ่มจำนวน"
-                    className="grid size-9 place-items-center rounded-full hover:bg-muted disabled:opacity-40"
-                  >
-                    <Plus size={15} />
-                  </button>
-                </div>
+              <div className="flex items-center gap-1" role="group" aria-label="จำนวน">
+                <button onClick={() => setQty((q) => Math.max(1, q - 1))} disabled={qty <= 1} aria-label="ลดจำนวน" className="pd-step"><Minus size={17} /></button>
+                <span className="w-9 text-center text-lg font-bold tabular-nums">{Math.min(qty, canAdd)}</span>
+                <button onClick={() => (qty >= canAdd ? warnStockLimit(toast, product) : setQty(qty + 1))} aria-label="เพิ่มจำนวน" className="pd-step"><Plus size={17} /></button>
               </div>
             )}
-
-            {outOfStock && (
-              <button
-                onClick={toggleRestock}
-                disabled={subscribing}
-                className={
-                  subscribed
-                    ? "inline-flex w-full items-center justify-center gap-2 rounded-full border px-4 py-3 font-semibold text-muted-foreground transition hover:bg-muted active:scale-[0.97] disabled:opacity-60"
-                    : "inline-flex w-full items-center justify-center gap-2 rounded-full bg-primary px-4 py-3 font-semibold text-primary-foreground transition hover:bg-primary/90 active:scale-[0.97] disabled:opacity-60"
-                }
-              >
-                {subscribed ? <BellOff size={18} /> : <Bell size={18} />}
-                {subscribed ? "รอแจ้งเตือนอยู่ · กดเพื่อยกเลิก" : "แจ้งเตือนเมื่อสินค้ามีของ"}
-              </button>
-            )}
-
-            <div className={outOfStock ? "hidden" : "grid grid-cols-2 gap-3"}>
-              <button
-                onClick={addToCart}
-                disabled={outOfStock}
-                className="inline-flex items-center justify-center gap-2 rounded-full border border-primary/30 px-4 py-3 font-semibold text-primary transition hover:bg-primary/5 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                <ShoppingCart size={18} /> ใส่ตะกร้า
-              </button>
-              <button
-                onClick={buyNow}
-                disabled={outOfStock}
-                className="inline-flex items-center justify-center gap-2 rounded-full bg-primary px-4 py-3 font-semibold text-primary-foreground transition hover:bg-primary/90 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                <Zap size={18} /> ซื้อเลย
-              </button>
-            </div>
           </div>
+
+          {outOfStock ? (
+            <button onClick={toggleRestock} disabled={subscribing} className={cn("pd-buy", subscribed && "is-quiet")}>
+              {subscribed ? <BellOff size={18} /> : <Bell size={18} />}
+              {subscribed ? "รอแจ้งเตือนอยู่ · กดเพื่อยกเลิก" : "แจ้งเตือนเมื่อสินค้ามีของ"}
+            </button>
+          ) : (
+            <button onClick={buyNow} className="pd-buy">ซื้อเลย {priceFormat(product.price * Math.max(1, Math.min(qty, canAdd)))}</button>
+          )}
         </div>
       </motion.div>
     </div>

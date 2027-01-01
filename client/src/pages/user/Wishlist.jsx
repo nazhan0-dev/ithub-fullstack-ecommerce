@@ -15,7 +15,7 @@ const Wishlist = () => {
   useEffect(() => {
     getWishlist()
       .then((res) => setProducts(res.data))
-      .catch((err) => console.log(err))
+      .catch((err) => console.error(err))
       .finally(() => setLoading(false));
   }, []);
 
@@ -36,7 +36,7 @@ const Wishlist = () => {
           ))}
         </div>
       ) : shown.length === 0 ? (
-        <div className="flex flex-col items-center gap-4 rounded-3xl bg-white py-16 text-center shadow-sm ring-1 ring-black/5">
+        <div className="flex flex-col items-center gap-4 rounded-3xl surface py-16 text-center">
           <Heart size={44} strokeWidth={1.5} className="text-rose-400" />
           <div>
             <p className="font-semibold">ยังไม่มีรายการโปรด</p>

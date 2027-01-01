@@ -75,7 +75,7 @@ const Shop = () => {
           {/* มือถือ: ซ่อนตัวกรองไว้หลังปุ่ม */}
           <button
             onClick={() => setShowFilter((v) => !v)}
-            className="flex w-full items-center justify-between rounded-2xl bg-white px-4 py-3 text-sm font-semibold shadow-sm ring-1 ring-black/5 lg:hidden"
+            className="flex w-full items-center justify-between rounded-2xl surface px-4 py-3 text-sm font-semibold lg:hidden"
           >
             <span className="flex items-center gap-2">
               <SlidersHorizontal size={16} /> ตัวกรอง

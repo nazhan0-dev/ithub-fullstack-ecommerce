@@ -1,9 +1,3 @@
-import numeral from "numeral";
+export const numberFormat = (num) => Math.round(Number(num) || 0).toLocaleString("en-US");
 
-export function numberFormat(num) {
-  return numeral(num).format("0,0");
-}
-
-export function priceFormat(num) {
-  return "฿" + numeral(num).format("0,0");
-}
+export const priceFormat = (num) => `฿${numberFormat(num)}`;

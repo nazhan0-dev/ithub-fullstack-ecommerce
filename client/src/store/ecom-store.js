@@ -18,7 +18,7 @@ const ecomStore = (set, get) => ({
     try {
       await logoutUser(); // ให้ server ลบ cookie
     } catch (error) {
-      console.log(error);
+      console.error(error);
     }
     get().clearSession();
   },
@@ -67,7 +67,7 @@ const ecomStore = (set, get) => ({
       const res = await listCategory();
       set({ categories: res.data });
     } catch (error) {
-      console.log(error);
+      console.error(error);
     }
   },
   getProduct: async (count) => {
@@ -75,7 +75,7 @@ const ecomStore = (set, get) => ({
       const res = await listProduct(count);
       set({ products: res.data });
     } catch (error) {
-      console.log(error);
+      console.error(error);
     }
   },
   actionSearchFilters: async (arg) => {
@@ -83,7 +83,7 @@ const ecomStore = (set, get) => ({
       const res = await searchFilters(arg);
       set({ products: res.data });
     } catch (error) {
-      console.log(error);
+      console.error(error);
     }
   },
   clearCart: () => set({ carts: [] }),
@@ -92,7 +92,7 @@ const ecomStore = (set, get) => ({
       const res = await getWishlist();
       set({ wishlist: res.data.map((p) => p.id) });
     } catch (error) {
-      console.log(error);
+      console.error(error);
     }
   },
   // กดหัวใจ: เปลี่ยนบนหน้าจอทันที แล้วค่อยบันทึก (ถ้าบันทึกไม่ผ่านจะย้อนกลับ)

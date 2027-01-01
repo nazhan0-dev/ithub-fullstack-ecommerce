@@ -14,7 +14,7 @@ const ProductSection = ({ title, subtitle, sort, order = "desc", limit = 12 }) =
   useEffect(() => {
     listProductBy(sort, order, limit)
       .then((res) => setData(res.data))
-      .catch((err) => console.log(err))
+      .catch((err) => console.error(err))
       .finally(() => setLoading(false));
   }, [sort, order, limit]);
 

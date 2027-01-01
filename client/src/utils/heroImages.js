@@ -24,7 +24,7 @@ const ALT = {
   "automation-lab": "ห้องปฏิบัติการระบบอัตโนมัติ",
 };
 
-export const HERO_IMAGES = Object.entries(files).map(([path, src]) => {
+const HERO_IMAGES = Object.entries(files).map(([path, src]) => {
   const name = path.split("/").pop().replace(/\.[^.]+$/, "");
   return { name, src, alt: ALT[name] || "ภาพเทคโนโลยี" };
 });

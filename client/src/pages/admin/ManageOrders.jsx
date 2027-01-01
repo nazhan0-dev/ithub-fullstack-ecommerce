@@ -40,7 +40,7 @@ const ManageOrders = () => {
   const loadOrders = () => {
     getOrdersAdmin()
       .then((res) => setOrders(res.data || []))
-      .catch((err) => console.log(err))
+      .catch((err) => console.error(err))
       .finally(() => setLoading(false));
   };
 
@@ -53,7 +53,7 @@ const ManageOrders = () => {
         loadOrders();
       })
       .catch((err) => {
-        console.log(err);
+        console.error(err);
         toast.error("เปลี่ยนสถานะไม่สำเร็จ");
       });
   };
@@ -111,7 +111,7 @@ const ManageOrders = () => {
         </div>
 
         {/* มือถือ: การ์ด */}
-        <ul className="divide-y md:hidden">
+        <ul className="divide-y xl:hidden">
           {filtered.map((item) => (
             <li key={item.id} className="space-y-3 p-4">
               <div className="flex items-start justify-between gap-3">
@@ -148,7 +148,7 @@ const ManageOrders = () => {
         </ul>
 
         {/* Desktop: ตาราง */}
-        <div className="hidden overflow-x-auto md:block">
+        <div className="hidden overflow-x-auto xl:block">
           <table className="w-full text-sm">
             <thead className="bg-muted/50 text-left text-xs uppercase text-muted-foreground">
               <tr>

@@ -9,7 +9,7 @@ const linkClass = ({ isActive }) =>
   cn(
     "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors",
     isActive
-      ? "bg-primary text-primary-foreground shadow-sm shadow-primary/30"
+      ? "bg-primary text-primary-foreground"
       : "text-muted-foreground hover:bg-secondary hover:text-secondary-foreground",
   );
 

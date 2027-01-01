@@ -27,7 +27,7 @@ const Category = () => {
       setName("");
       getCategory();
     } catch (error) {
-      console.log(error);
+      console.error(error);
       toast.error("เพิ่มหมวดหมู่ไม่สำเร็จ");
     } finally {
       setSaving(false);
@@ -49,7 +49,7 @@ const Category = () => {
       toast.success(`ลบ ${item.name} เรียบร้อย`);
       getCategory();
     } catch (error) {
-      console.log(error);
+      console.error(error);
       toast.error("ลบไม่สำเร็จ (อาจมีสินค้าใช้หมวดหมู่นี้อยู่)");
     }
   };

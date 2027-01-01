@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Check, ClipboardCheck, Loader2, Package, PackageCheck, Truck, XCircle } from "lucide-react";
+import { ClipboardCheck, Loader2, Package, PackageCheck, Truck, XCircle } from "lucide-react";
 import { AnimatePresence, MotionConfig, animate, motion } from "motion/react";
 import { toast } from "react-toastify";
 import CancelOrderDialog from "../../components/CancelOrderDialog";
@@ -15,20 +15,9 @@ import { cn } from "@/lib/utils";
 const spring = { type: "spring", stiffness: 380, damping: 26 };
 
 // ขั้นตอนของคำสั่งซื้อ (ยกเลิก = แสดงแยก)
-// idle: ท่าขยับของไอคอนตอนเป็น "ขั้นปัจจุบัน" (รถวิ่ง, คลิปบอร์ดเด้ง)
 const STEPS = [
-  {
-    status: "Not Process",
-    label: "ได้รับคำสั่งซื้อ",
-    icon: ClipboardCheck,
-    idle: { y: [0, -2, 0], transition: { duration: 1.4, repeat: Infinity, ease: "easeInOut" } },
-  },
-  {
-    status: "Processing",
-    label: "กำลังจัดส่ง",
-    icon: Truck,
-    idle: { x: [-2, 2, -2], transition: { duration: 1.2, repeat: Infinity, ease: "easeInOut" } },
-  },
+  { status: "Not Process", label: "ได้รับคำสั่งซื้อ", icon: ClipboardCheck },
+  { status: "Processing", label: "กำลังจัดส่ง", icon: Truck },
   { status: "Completed", label: "สำเร็จ", icon: PackageCheck },
 ];
 
@@ -50,9 +39,8 @@ const OrderProgress = ({ status, updatedAt, refunded }) => {
   if (status === "Cancelled") {
     return (
       <motion.div
-        initial={{ opacity: 0, x: 0 }}
-        animate={{ opacity: 1, x: [0, -6, 6, -3, 3, 0] }}
-        transition={{ duration: 0.5, delay: 0.2 }}
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
         className="flex items-center gap-3 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700"
       >
         <XCircle size={18} className="shrink-0" />
@@ -65,70 +53,53 @@ const OrderProgress = ({ status, updatedAt, refunded }) => {
   }
 
   const current = Math.max(0, STEPS.findIndex((s) => s.status === status));
-  const completed = status === "Completed";
+  const reached = current / (STEPS.length - 1); // ระยะทางที่ไปถึงแล้ว 0-1
+  const Mover = STEPS[current].icon;
+  const drive = { duration: 0.5 + reached * 1.1, delay: 0.25, ease: [0.4, 0, 0.2, 1] };
 
   return (
-    <ol className="flex items-start">
-      {STEPS.map((step, i) => {
-        const done = i < current || completed;
-        const active = i === current && !completed;
-        const Icon = done ? Check : step.icon;
-        const delay = 0.15 + i * 0.25; // ไล่ทีละขั้น
-        return (
-          <li key={step.status} className="relative flex flex-1 flex-col items-center gap-2 text-center">
-            {/* เส้นเชื่อมไปขั้นถัดไป — เติมสีหลังไอคอนขั้นนี้โผล่ */}
-            {i < STEPS.length - 1 && (
-              <span className="absolute left-1/2 top-4 h-0.5 w-full -translate-y-1/2 overflow-hidden rounded-full bg-muted">
-                <motion.span
-                  initial={{ scaleX: 0 }}
-                  animate={{ scaleX: i < current || completed ? 1 : 0 }}
-                  transition={{ duration: 0.4, delay: delay + 0.15, ease: "easeOut" }}
-                  className="block h-full origin-left bg-primary"
-                />
-              </span>
+    <div>
+      {/* ถนน: เส้นเติมสีตามรถที่วิ่งไปถึงสถานะปัจจุบัน */}
+      <div className="relative mx-[16.66%] h-12">
+        <span className="absolute inset-x-0 top-1/2 h-1 -translate-y-1/2 overflow-hidden rounded-full bg-muted">
+          <motion.span
+            initial={{ scaleX: 0 }}
+            animate={{ scaleX: reached }}
+            transition={drive}
+            className="block h-full origin-left bg-primary"
+          />
+        </span>
+        {STEPS.map((step, i) => (
+          <span
+            key={step.status}
+            style={{ left: `${(i / (STEPS.length - 1)) * 100}%` }}
+            className={cn(
+              "absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full ring-4 ring-white",
+              i <= current ? "bg-primary" : "bg-zinc-300",
             )}
-
-            <motion.span
-              initial={{ scale: 0 }}
-              animate={{ scale: 1 }}
-              transition={{ ...spring, delay }}
-              className={cn(
-                "relative z-10 grid size-8 place-items-center rounded-full ring-4 ring-white",
-                done && "bg-primary text-primary-foreground",
-                active && "bg-primary/15 text-primary",
-                !done && !active && "bg-muted text-muted-foreground",
-              )}
-            >
-              {active && <span className="absolute inset-0 animate-ping rounded-full bg-primary/25" />}
-              {/* ขั้นสุดท้ายสำเร็จ -> วงแสงกระจายออกครั้งเดียว */}
-              {completed && i === STEPS.length - 1 && (
-                <motion.span
-                  initial={{ scale: 1, opacity: 0.6 }}
-                  animate={{ scale: 2.4, opacity: 0 }}
-                  transition={{ duration: 0.8, delay: delay + 0.2 }}
-                  className="absolute inset-0 rounded-full bg-primary"
-                />
-              )}
-              <motion.span animate={active ? step.idle : undefined} className="grid place-items-center">
-                <Icon size={15} strokeWidth={done ? 3 : 2} />
-              </motion.span>
-            </motion.span>
-
-            <motion.span
-              initial={{ opacity: 0, y: 4 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.3, delay: delay + 0.05 }}
-              className={cn(
-                "text-xs leading-tight",
-                done || active ? "font-semibold text-foreground" : "text-muted-foreground",
-              )}
-            >
-              {step.label}
-            </motion.span>
+          />
+        ))}
+        <motion.span
+          initial={{ left: "0%" }}
+          animate={{ left: `${reached * 100}%` }}
+          transition={drive}
+          className="absolute top-1/2 -ml-5 -mt-5 grid size-10 place-items-center rounded-full bg-primary text-primary-foreground ring-4 ring-white"
+        >
+          <Mover size={19} />
+        </motion.span>
+      </div>
+      <ol className="mt-1 grid grid-cols-3 text-center text-xs">
+        {STEPS.map((step, i) => (
+          <li
+            key={step.status}
+            aria-current={i === current ? "step" : undefined}
+            className={i <= current ? "font-semibold" : "text-muted-foreground"}
+          >
+            {step.label}
           </li>
-        );
-      })}
-    </ol>
+        ))}
+      </ol>
+    </div>
   );
 };
 
@@ -140,9 +111,8 @@ const OrderCard = ({ order, index, ref, onCancel, cancelling }) => (
     initial={{ opacity: 0, y: 24 }}
     animate={{ opacity: 1, y: 0, transition: { ...spring, delay: Math.min(index, 5) * 0.07 } }}
     exit={{ opacity: 0, scale: 0.96, transition: { duration: 0.15 } }}
-    whileHover={{ y: -3 }}
     transition={spring}
-    className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-black/5 transition-shadow hover:shadow-lg hover:shadow-primary/5"
+    className="overflow-hidden rounded-2xl surface"
   >
     <header className="flex flex-wrap items-center justify-between gap-3 border-b bg-muted/40 px-5 py-4">
       <div>
@@ -236,7 +206,7 @@ const History = () => {
     getOrders()
       // ล่าสุดก่อน
       .then((res) => setOrders([...(res.data.orders || [])].sort((a, b) => b.id - a.id)))
-      .catch((err) => console.log(err))
+      .catch((err) => console.error(err))
       .finally(() => setLoading(false));
   }, []);
 
@@ -280,7 +250,7 @@ const History = () => {
                     <motion.span
                       layoutId="history-tab"
                       transition={spring}
-                      className="absolute inset-0 rounded-full bg-primary shadow-md shadow-primary/30"
+                      className="absolute inset-0 rounded-full bg-primary"
                     />
                   )}
                   <span className="relative">{key === "all" ? "ทั้งหมด" : STATUS_LABELS[key]}</span>
@@ -308,14 +278,9 @@ const History = () => {
           <motion.div
             initial={{ opacity: 0, scale: 0.97 }}
             animate={{ opacity: 1, scale: 1 }}
-            className="flex flex-col items-center gap-4 rounded-3xl bg-white py-16 text-center shadow-sm ring-1 ring-black/5"
+            className="flex flex-col items-center gap-4 rounded-3xl surface py-16 text-center"
           >
-            <motion.span
-              animate={{ y: [0, -8, 0] }}
-              transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
-            >
-              <Package size={44} strokeWidth={1.5} className="text-muted-foreground" />
-            </motion.span>
+            <Package size={44} strokeWidth={1.5} className="text-muted-foreground" />
             <p className="text-muted-foreground">ยังไม่มีคำสั่งซื้อ</p>
             <Button asChild className="rounded-full">
               <Link to="/shop">เริ่มช้อปเลย</Link>
@@ -340,7 +305,7 @@ const History = () => {
                   initial={{ opacity: 0, y: 8 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0 }}
-                  className="rounded-2xl bg-white py-12 text-center text-sm text-muted-foreground shadow-sm ring-1 ring-black/5"
+                  className="rounded-2xl surface py-12 text-center text-sm text-muted-foreground"
                 >
                   ไม่มีคำสั่งซื้อในสถานะนี้
                 </motion.p>

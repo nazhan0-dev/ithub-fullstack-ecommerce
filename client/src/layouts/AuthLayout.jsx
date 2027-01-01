@@ -1,10 +1,11 @@
-import { Suspense, useState } from "react";
-import { Link, useLocation, useOutlet } from "react-router-dom";
+import { Suspense, useMemo, useState } from "react";
+import { useLocation, useOutlet } from "react-router-dom";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { Loader2 } from "lucide-react";
-import logo from "../assets/logo.png";
+import AuthScene from "../components/auth/AuthScene";
+import { AuthSceneContext } from "../components/auth/sceneContext";
 
-// ข้อความบนแผงสีม่วง เปลี่ยนตามหน้า
+// ข้อความเหนือโต๊ะคอม เปลี่ยนตามหน้า
 const PANEL = {
   login: {
     title: "ยินดีต้อนรับกลับมา",
@@ -26,65 +27,72 @@ const FrozenOutlet = () => {
 };
 
 // กรอบร่วมของหน้า Login / Register
-// สลับหน้าแล้ว: แผงสีม่วงเลื่อนไปอีกฝั่ง + ฟอร์มเลื่อนเข้า/ออก
+// สลับหน้าแล้ว: โต๊ะคอมเลื่อนไปอีกฝั่ง + ฟอร์มเลื่อนเข้า/ออก
 const AuthLayout = () => {
   const { pathname } = useLocation();
   const mode = pathname.startsWith("/register") ? "register" : "login";
   const isRegister = mode === "register";
 
+  // สิ่งที่จอต้องรู้ (รหัสผ่านใช้แค่จำนวนตัวอักษร ไม่เก็บตัวรหัส)
+  const [field, setField] = useState(null);
+  const [name, setName] = useState("");
+  const [length, setLength] = useState(0);
+  const [status, setStatus] = useState("idle");
+  const [level, setLevel] = useState(0);
+  const [keys, setKeys] = useState(0);
+  const scene = useMemo(() => ({ setStatus, setLevel }), []);
+
+  // เปลี่ยนหน้า -> เริ่มใหม่
+  const [shownMode, setShownMode] = useState(mode);
+  if (shownMode !== mode) {
+    setShownMode(mode);
+    setField(null);
+    setName("");
+    setLength(0);
+    setStatus("idle");
+    setLevel(0);
+  }
+
+  const watch = {
+    onFocus: (e) => e.target.matches("input") && setField(e.target.id),
+    onBlur: () => setField(null),
+    onInput: (e) => {
+      setStatus("idle");
+      setKeys((n) => n + 1);
+      if (e.target.id === "email") setName(e.target.value.split("@")[0].slice(0, 16));
+      else setLength(e.target.value.length);
+    },
+  };
+
   return (
+    <AuthSceneContext.Provider value={scene}>
     <MotionConfig reducedMotion="user">
       <div className="flex min-h-[calc(100vh-12rem)] items-center justify-center py-8">
         <motion.div
           initial={{ opacity: 0, y: 24, scale: 0.98 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           transition={{ duration: 0.4, ease: "easeOut" }}
-          className={`flex w-full max-w-4xl overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-black/5 ${
+          className={`flex w-full max-w-5xl flex-col overflow-hidden rounded-3xl surface ${
             isRegister ? "md:flex-row-reverse" : "md:flex-row"
           }`}
         >
-          {/* แผงสีม่วง (เฉพาะจอใหญ่) */}
+          {/* โต๊ะคอมที่ตอบสนองกับฟอร์ม (มือถือ: ย่อไว้ด้านบน) */}
           <motion.div
             layout
             transition={spring}
-            className="relative hidden min-h-[480px] flex-col justify-between overflow-hidden bg-primary p-10 text-primary-foreground md:flex md:w-1/2"
+            className="studio relative overflow-hidden md:w-1/2"
           >
-            <motion.div
-              animate={{ x: isRegister ? -40 : 0, y: isRegister ? 30 : 0 }}
-              transition={spring}
-              className="absolute -right-20 -top-20 size-72 rounded-full bg-white/10"
-            />
-            <motion.div
-              animate={{ x: isRegister ? 60 : 0, y: isRegister ? -20 : 0 }}
-              transition={spring}
-              className="absolute -bottom-24 -left-16 size-64 rounded-full bg-white/10"
-            />
-
-            <motion.div layout="position" transition={spring} className="relative">
-              <Link to="/" className="block w-fit rounded-2xl bg-white px-4 py-2 shadow-sm">
-                <img src={logo} alt="IT Hub" className="h-10 w-auto" />
-              </Link>
+            <motion.div layout="position" transition={spring} className="flex h-full flex-col">
+              <div className="hidden px-10 pt-10 md:block">
+                <h2 className="text-2xl font-bold leading-snug">{PANEL[mode].title}</h2>
+                <p className="mt-1 text-sm text-foreground/70">{PANEL[mode].desc}</p>
+              </div>
+              <AuthScene mode={mode} field={field} name={name} length={length} status={status} level={level} keys={keys} />
             </motion.div>
-
-            <div className="relative min-h-28">
-              <AnimatePresence mode="wait" initial={false}>
-                <motion.div
-                  key={mode}
-                  initial={{ opacity: 0, y: 12 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -12 }}
-                  transition={{ duration: 0.25 }}
-                  className="space-y-2"
-                >
-                  <h2 className="text-3xl font-extrabold leading-tight">{PANEL[mode].title}</h2>
-                  <p className="text-white/80">{PANEL[mode].desc}</p>
-                </motion.div>
-              </AnimatePresence>
-            </div>
           </motion.div>
 
           {/* ฟอร์ม */}
-          <motion.div layout transition={spring} className="w-full overflow-hidden p-8 sm:p-10 md:w-1/2">
+          <motion.div layout transition={spring} className="flex w-full flex-col justify-center overflow-hidden p-6 sm:p-10 md:w-1/2" {...watch}>
             <AnimatePresence mode="wait" initial={false} custom={isRegister ? 1 : -1}>
               <motion.div
                 key={mode}
@@ -114,6 +122,7 @@ const AuthLayout = () => {
         </motion.div>
       </div>
     </MotionConfig>
+    </AuthSceneContext.Provider>
   );
 };
 

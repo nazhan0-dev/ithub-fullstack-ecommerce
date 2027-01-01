@@ -26,7 +26,7 @@ const EditProduct = () => {
         }),
       )
       .catch((err) => {
-        console.log(err);
+        console.error(err);
         toast.error("ไม่พบสินค้า");
       })
       .finally(() => setLoading(false));
@@ -40,7 +40,7 @@ const EditProduct = () => {
       toast.success("บันทึกการแก้ไขเรียบร้อย");
       navigate("/admin/product");
     } catch (error) {
-      console.log(error);
+      console.error(error);
       toast.error(error.response?.data?.message || "แก้ไขสินค้าไม่สำเร็จ");
     } finally {
       setSubmitting(false);
