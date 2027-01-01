@@ -4,9 +4,11 @@ import { Loader2, PackageX, Undo2 } from "lucide-react";
 import { priceFormat } from "../utils/number";
 import { orderCode } from "../utils/orderStatus";
 
-// หน้าต่างยืนยันยกเลิกคำสั่งซื้อ (แทน SweetAlert ให้เข้ากับดีไซน์เว็บ)
+// หน้าต่างยืนยันยกเลิกคำสั่งซื้อ
 // order: คำสั่งซื้อที่จะยกเลิก (null = ปิด) — ปิดไม่ได้ระหว่างกำลังยกเลิก
-const CancelOrderDialog = ({ order, busy, onConfirm, onClose }) => {
+const REFUND_NOTE = "ระบบจะคืนเงินเข้าช่องทางที่ใช้ชำระทันที ยอดจะแสดงภายใน 5–10 วันทำการ ขึ้นอยู่กับธนาคาร";
+
+const CancelOrderDialog = ({ order, busy, note = REFUND_NOTE, onConfirm, onClose }) => {
   const open = !!order;
   const items = order?.products || [];
 
@@ -70,7 +72,7 @@ const CancelOrderDialog = ({ order, busy, onConfirm, onClose }) => {
                       </ul>
                       <div className="flex items-center justify-between border-t border-dashed pt-3">
                         <span className="flex items-center gap-1.5 text-sm font-medium text-emerald-700">
-                          <Undo2 size={15} /> ยอดที่จะได้คืน
+                          <Undo2 size={15} /> ยอดที่จะคืน
                         </span>
                         <span className="text-xl font-extrabold text-emerald-600">{priceFormat(order.cartTotal)}</span>
                       </div>
@@ -78,7 +80,7 @@ const CancelOrderDialog = ({ order, busy, onConfirm, onClose }) => {
                   )}
 
                   <p className="text-xs leading-relaxed text-muted-foreground">
-                    ระบบจะคืนเงินเข้าบัตรที่ใช้ชำระทันที ยอดจะแสดงในบัตรภายใน 5–10 วันทำการ ขึ้นอยู่กับธนาคาร
+                    {note}
                   </p>
                 </div>
 
@@ -95,7 +97,7 @@ const CancelOrderDialog = ({ order, busy, onConfirm, onClose }) => {
                     whileTap={{ scale: 0.97 }}
                     onClick={onConfirm}
                     disabled={busy}
-                    className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-red-600 px-5 text-sm font-semibold text-white shadow-md shadow-red-600/25 transition-colors hover:bg-red-700 disabled:opacity-70"
+                    className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-red-600 px-5 text-sm font-semibold text-white transition-colors hover:bg-red-700 disabled:opacity-70"
                   >
                     {busy && <Loader2 size={16} className="animate-spin" />}
                     {busy ? "กำลังยกเลิกและคืนเงิน..." : "ยืนยันยกเลิก"}

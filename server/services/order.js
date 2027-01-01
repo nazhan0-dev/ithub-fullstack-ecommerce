@@ -152,4 +152,30 @@ async function fulfillPayment(paymentIntentId, expectedUserId = null) {
     })
 }
 
-module.exports = { fulfillPayment }
+// ยกเลิกคำสั่งซื้อ: คืนสต็อก + ลดยอดขาย + คืนเงินเต็มจำนวน (ใช้ร่วมกันทั้งลูกค้าและ admin)
+// ต้องเรียกใน transaction ที่ล็อกแถว order ไว้แล้ว และเรียกเป็นขั้นสุดท้าย:
+// Stripe ไม่ผ่าน -> throw แล้วทุกอย่างก่อนหน้าย้อนกลับ
+async function cancelAndRefund(order, conn) {
+    const items = await query('SELECT productId, count FROM productonorder WHERE orderId = ?', [order.id], conn)
+    for (const i of items) {
+        await query(
+            `UPDATE product SET quantity = quantity + ?, sold = GREATEST(sold - ?, 0), updatedAt = UTC_TIMESTAMP(3)
+             WHERE id = ?`,
+            [i.count, i.count, i.productId],
+            conn
+        )
+    }
+    await query(
+        "UPDATE `order` SET orderStatus = 'Cancelled', status = 'refunded', updatedAt = UTC_TIMESTAMP(3) WHERE id = ?",
+        [order.id],
+        conn
+    )
+    const cancelled = await one('SELECT * FROM `order` WHERE id = ?', [order.id], conn)
+    // idempotencyKey: กดซ้ำ/ส่งซ้ำ Stripe จะไม่คืนเงินสองครั้ง
+    await stripe.refunds.create({ payment_intent: order.stripePayment }, { idempotencyKey: `cancel-${order.stripePayment}` })
+    return cancelled
+}
+
+const isStripeError = (error) => Boolean(error.type?.startsWith?.('Stripe'))
+
+module.exports = { fulfillPayment, cancelAndRefund, isStripeError }

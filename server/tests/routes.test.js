@@ -357,6 +357,40 @@ describe('IT Hub API รายเส้น', { skip: !DB && 'ตั้ง TEST_D
             await fails(a.post(`/api/user/order/${order.id}/cancel`, {}), 400)
             await fails(admin.put('/api/admin/order-status', { orderId: order.id, orderStatus: 'Completed' }), 400)
         })
+        test('admin ยกเลิก: คืนเงินและสต็อกครั้งเดียว แจ้งลูกค้า แม้กดซ้ำหรือชนกับลูกค้ากดพร้อมกัน', async () => {
+            const a = await newUser()
+            const p = await newProduct({ quantity: 5 })
+            const order = await buy(a, p, 2)
+            const cancel = (o) => admin.put('/api/admin/order-status', { orderId: o.id, orderStatus: 'Cancelled' })
+            await ok(admin.put('/api/admin/order-status', { orderId: order.id, orderStatus: 'Processing' }))
+            const done = await ok(cancel(order))
+            assert.equal(done.orderStatus, 'Cancelled')
+            assert.equal(done.status, 'refunded')
+            await ok(cancel(order))
+            assert.equal(stripe.refundsFor(order.stripePayment).length, 1)
+            const after = await ok(client().get(`/api/product/${p.id}`))
+            assert.deepEqual([after.quantity, after.sold], [5, 0])
+            const { notifications } = await ok(a.get('/api/user/notifications'))
+            assert.equal(notifications.length, 2)
+            assert.match(notifications[0].message, /คืนเงิน/)
+            await fails(admin.put('/api/admin/order-status', { orderId: order.id, orderStatus: 'Processing' }), 400)
+
+            const second = await buy(a, p, 1)
+            await Promise.all([cancel(second), a.post(`/api/user/order/${second.id}/cancel`, {}), cancel(second)])
+            assert.equal(stripe.refundsFor(second.stripePayment).length, 1)
+            assert.equal((await ok(client().get(`/api/product/${p.id}`))).quantity, 5)
+        })
+        test('admin ยกเลิกแต่ Stripe คืนเงินไม่ผ่าน -> 502 และทุกอย่างคงเดิม', async () => {
+            const a = await newUser()
+            const p = await newProduct({ quantity: 5 })
+            const order = await buy(a, p, 2)
+            stripe.intents.get(order.stripePayment).latest_charge = null // Stripe หาการชำระไม่พบ
+            await fails(admin.put('/api/admin/order-status', { orderId: order.id, orderStatus: 'Cancelled' }), 502)
+            const [mine] = (await ok(a.get('/api/user/order'))).orders
+            assert.deepEqual([mine.orderStatus, mine.status], ['Not Process', 'succeeded'])
+            assert.equal((await ok(client().get(`/api/product/${p.id}`))).quantity, 3)
+            assert.equal((await ok(a.get('/api/user/notifications'))).unread, 0)
+        })
         test('เปลี่ยนสถานะ -> ลูกค้าได้แจ้งเตือนครั้งเดียว อ่านแล้วนับใหม่', async () => {
             const [a, b] = [await newUser(), await newUser()]
             const order = await buy(a, await newProduct())

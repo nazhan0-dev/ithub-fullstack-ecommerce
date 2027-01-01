@@ -6,29 +6,30 @@ import { changeOrderStatus, getOrdersAdmin } from "../../api/admin";
 import { priceFormat } from "../../utils/number";
 import { dateFormat } from "../../utils/dateformat";
 import { PageHeader, Panel } from "../../components/admin/AdminUI";
+import CancelOrderDialog from "../../components/CancelOrderDialog";
 import OrderStatusBadge from "../../components/OrderStatusBadge";
 import { ORDER_STATUSES, STATUS_LABELS, orderCode, parseOrderCode } from "../../utils/orderStatus";
 import { cn } from "@/lib/utils";
 
-// ลูกค้ายกเลิกและได้เงินคืนแล้ว -> เปลี่ยนสถานะไม่ได้
-const StatusSelect = ({ value, onChange, className, refunded }) =>
-  refunded ? (
-    <span className="text-xs font-medium text-red-600">ลูกค้ายกเลิก · คืนเงินแล้ว</span>
-  ) : (
-  <select
-    value={value}
-    onChange={(e) => onChange(e.target.value)}
-    aria-label="เปลี่ยนสถานะ"
-    className={cn(
-      "rounded-lg border bg-white px-2 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30",
-      className,
-    )}
-  >
-    {ORDER_STATUSES.map((s) => (
-      <option key={s} value={s}>{STATUS_LABELS[s]}</option>
-    ))}
-  </select>
+// ยกเลิกและคืนเงินแล้ว -> เปลี่ยนสถานะไม่ได้
+const StatusSelect = ({ value, onChange, className, refunded }) => {
+  if (refunded) return <span className="text-xs font-medium text-red-600">คืนเงินแล้ว</span>;
+  return (
+    <select
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      aria-label="เปลี่ยนสถานะ"
+      className={cn(
+        "rounded-lg border bg-white px-2 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30",
+        className,
+      )}
+    >
+      {ORDER_STATUSES.map((s) => (
+        <option key={s} value={s}>{STATUS_LABELS[s]}</option>
+      ))}
+    </select>
   );
+};
 
 const ManageOrders = () => {
   const [orders, setOrders] = useState([]);
@@ -36,6 +37,9 @@ const ManageOrders = () => {
   const [keyword, setKeyword] = useState("");
   const [params, setParams] = useSearchParams();
   const status = params.get("status") || "all";
+
+  const [cancelling, setCancelling] = useState(null); // คำสั่งซื้อที่รอยืนยันยกเลิก
+  const [busy, setBusy] = useState(false);
 
   const loadOrders = () => {
     getOrdersAdmin()
@@ -46,16 +50,30 @@ const ManageOrders = () => {
 
   useEffect(loadOrders, []);
 
-  const handleChangeStatus = (orderId, next) => {
-    changeOrderStatus(orderId, next)
-      .then(() => {
-        toast.success(`เปลี่ยนสถานะ #${orderCode(orderId)} เป็น "${STATUS_LABELS[next]}"`);
-        loadOrders();
-      })
-      .catch((err) => {
-        console.error(err);
-        toast.error("เปลี่ยนสถานะไม่สำเร็จ");
-      });
+  const saveStatus = async (orderId, next, message) => {
+    try {
+      await changeOrderStatus(orderId, next);
+      toast.success(message);
+      loadOrders();
+      return true;
+    } catch (err) {
+      console.error(err);
+      toast.error(err.response?.data?.message || "เปลี่ยนสถานะไม่สำเร็จ");
+      return false;
+    }
+  };
+
+  // ยกเลิก = คืนเงินจริงและย้อนกลับไม่ได้ -> ถามยืนยันก่อน
+  const handleChangeStatus = (order, next) => {
+    if (next === "Cancelled") return setCancelling(order);
+    saveStatus(order.id, next, `เปลี่ยนสถานะ #${orderCode(order.id)} เป็น "${STATUS_LABELS[next]}"`);
+  };
+
+  const confirmCancel = async () => {
+    setBusy(true);
+    const done = await saveStatus(cancelling.id, "Cancelled", `ยกเลิก #${orderCode(cancelling.id)} และคืนเงินแล้ว`);
+    setBusy(false);
+    if (done) setCancelling(null);
   };
 
   const setStatus = (s) => setParams(s === "all" ? {} : { status: s }, { replace: true });
@@ -141,7 +159,7 @@ const ManageOrders = () => {
                     <span className="ml-1.5 font-mono text-xs font-medium text-emerald-700">{item.couponCode}</span>
                   )}
                 </span>
-                <StatusSelect value={item.orderStatus} refunded={item.status === "refunded"} onChange={(v) => handleChangeStatus(item.id, v)} />
+                <StatusSelect value={item.orderStatus} refunded={item.status === "refunded"} onChange={(v) => handleChangeStatus(item, v)} />
               </div>
             </li>
           ))}
@@ -198,7 +216,7 @@ const ManageOrders = () => {
                       <StatusSelect
                         value={item.orderStatus}
                         refunded={item.status === "refunded"}
-                        onChange={(v) => handleChangeStatus(item.id, v)}
+                        onChange={(v) => handleChangeStatus(item, v)}
                         className="py-1 text-xs"
                       />
                     </div>
@@ -216,6 +234,14 @@ const ManageOrders = () => {
           </div>
         )}
       </Panel>
+
+      <CancelOrderDialog
+        order={cancelling}
+        busy={busy}
+        note="ระบบจะคืนเงินเต็มจำนวนให้ลูกค้าผ่าน Stripe คืนสินค้าเข้าสต็อก และแจ้งเตือนลูกค้าให้"
+        onConfirm={confirmCancel}
+        onClose={() => setCancelling(null)}
+      />
     </div>
   );
 };

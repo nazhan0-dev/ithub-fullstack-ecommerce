@@ -140,7 +140,7 @@ request ที่แก้ไขข้อมูล (POST / PUT / DELETE) ต้�
 |---|---|---|---|
 | GET | `/admin/orders` | 🛡️ | คำสั่งซื้อทั้งหมด พร้อมลูกค้าและรายการสินค้า |
 | GET | `/admin/low-stock` | 🛡️ | สินค้าที่คงเหลือ ≤ `lowStockThreshold` ของตัวเอง เรียงจากน้อยไปมาก + `waiting` (จำนวนลูกค้าที่รอของ) |
-| PUT | `/admin/order-status` | 🛡️ | `{ "orderId": 1, "orderStatus": "Completed" }` — `Not Process` · `Processing` · `Completed` · `Cancelled` |
+| PUT | `/admin/order-status` | 🛡️ | `{ "orderId": 1, "orderStatus": "Completed" }` — `Not Process` · `Processing` · `Completed` · `Cancelled` — `Cancelled` = คืนเงินผ่าน Stripe + คืนสต็อก, Stripe ไม่ผ่านได้ `502` (ไม่ยกเลิก), คืนเงินแล้วเปลี่ยนสถานะอื่นได้ `400` |
 | GET | `/users` | 🛡️ | — |
 | POST | `/change-status` | 🛡️ | `{ "id": 1, "enabled": false }` — `enabled` ต้องเป็น true/false, ไม่มีผู้ใช้ได้ `404` |
 | POST | `/change-role` | 🛡️ | `{ "id": 1, "role": "admin" }` — `user` · `admin`, ไม่มีผู้ใช้ได้ `404` |

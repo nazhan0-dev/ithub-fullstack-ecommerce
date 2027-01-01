@@ -29,7 +29,7 @@ exports.notifyOrderStatus = async (order, conn) => {
     await notify([order.orderedById], {
         type: 'order_status',
         title: `คำสั่งซื้อ #${orderCode(order.id)}: ${STATUS_TH[order.orderStatus] || order.orderStatus}`,
-        message: `สถานะคำสั่งซื้อ #${orderCode(order.id)} ของคุณเปลี่ยนเป็น "${STATUS_TH[order.orderStatus] || order.orderStatus}"`,
+        message: `สถานะคำสั่งซื้อ #${orderCode(order.id)} ของคุณเปลี่ยนเป็น "${STATUS_TH[order.orderStatus] || order.orderStatus}"${order.orderStatus === 'Cancelled' ? ' และคืนเงินเต็มจำนวนให้แล้ว' : ''}`,
         link: '/user/history',
     }, conn)
 }

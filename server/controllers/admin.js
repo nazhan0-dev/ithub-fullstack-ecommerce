@@ -1,9 +1,11 @@
 const { query, one, transaction, withLineItems } = require('../config/db')
 const { notifyOrderStatus } = require('./notification')
+const { cancelAndRefund, isStripeError } = require('../services/order')
 const { toId } = require('../config/validate')
 
 const ORDER_STATUSES = ['Not Process', 'Processing', 'Completed', 'Cancelled']
 
+// PUT /admin/order-status — เปลี่ยนเป็น Cancelled = คืนเงินและคืนสต็อกด้วย (คืนเงินไม่สำเร็จ = ไม่ยกเลิก)
 exports.changeOrderStatus = async (req, res) => {
     try {
         const { orderStatus } = req.body
@@ -12,10 +14,14 @@ exports.changeOrderStatus = async (req, res) => {
             return res.status(400).json({ message: 'Invalid order status' })
         }
         const orderUpdate = await transaction(async (conn) => {
-            const before = await one('SELECT orderStatus, status FROM `order` WHERE id = ? FOR UPDATE', [orderId], conn)
+            const before = await one('SELECT * FROM `order` WHERE id = ? FOR UPDATE', [orderId], conn)
             if (!before) return null
-            // ลูกค้ายกเลิกและได้เงินคืนแล้ว -> เปลี่ยนสถานะไม่ได้ (สต็อกถูกคืนไปแล้ว)
-            if (before.status === 'refunded' && orderStatus !== 'Cancelled') return { refunded: true }
+            // ยกเลิกและคืนเงินแล้ว -> เปลี่ยนสถานะไม่ได้ (สต็อกถูกคืนไปแล้ว), สั่งยกเลิกซ้ำ = ตอบของเดิม
+            if (before.status === 'refunded') return orderStatus === 'Cancelled' ? before : { refunded: true }
+            if (orderStatus === 'Cancelled') {
+                await notifyOrderStatus({ ...before, orderStatus }, conn)
+                return cancelAndRefund(before, conn)
+            }
             await query(
                 'UPDATE `order` SET orderStatus = ?, updatedAt = UTC_TIMESTAMP(3) WHERE id = ?',
                 [orderStatus, orderId],
@@ -35,6 +41,9 @@ exports.changeOrderStatus = async (req, res) => {
         res.json(orderUpdate)
     } catch (error) {
         console.error(error)
+        if (isStripeError(error)) {
+            return res.status(502).json({ message: 'คืนเงินไม่สำเร็จ คำสั่งซื้อยังไม่ถูกยกเลิก กรุณาลองใหม่หรือตรวจสอบใน Stripe' })
+        }
         res.status(500).json({ message: 'Server Error' })
     }
 }
