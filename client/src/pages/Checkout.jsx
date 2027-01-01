@@ -29,6 +29,11 @@ const Checkout = () => {
         setCartTotal(res.data.cartTotal);
         setCoupon(res.data.coupon);
         setDiscount(res.data.discount || 0);
+        // ที่อยู่ที่เคยบันทึกไว้ -> เติมให้ ไม่ต้องพิมพ์ใหม่
+        if (res.data.address) {
+          setAddress(res.data.address);
+          setAddressSaved(true);
+        }
         // โค้ดที่เคยใส่ใช้ไม่ได้แล้ว (หมดอายุ/ครบจำนวน) -> ระบบถอดออกให้ แจ้งเหตุผล
         if (res.data.couponError) toast.info(`ถอดโค้ดส่วนลดออกแล้ว: ${res.data.couponError}`);
       })
@@ -40,7 +45,7 @@ const Checkout = () => {
       <div className="mx-auto max-w-md rounded-3xl bg-white p-10 text-center shadow-sm">
         <p className="mb-4">กรุณาเข้าสู่ระบบก่อนชำระเงิน</p>
         <Button asChild className="rounded-full">
-          <Link to="/login">เข้าสู่ระบบ</Link>
+          <Link to="/login" state={{ from: "/checkout" }}>เข้าสู่ระบบ</Link>
         </Button>
       </div>
     );
@@ -57,7 +62,7 @@ const Checkout = () => {
       setAddressSaved(true);
     } catch (err) {
       console.error(err);
-      toast.error("บันทึกที่อยู่ไม่สำเร็จ");
+      toast.error(err.response?.data?.message || "บันทึกที่อยู่ไม่สำเร็จ");
     } finally {
       setSaving(false);
     }
@@ -87,6 +92,8 @@ const Checkout = () => {
               setAddressSaved(false);
             }}
             rows={5}
+            maxLength={191}
+            aria-label="ที่อยู่ในการจัดส่ง"
             placeholder="บ้านเลขที่, ถนน, ตำบล/แขวง, อำเภอ/เขต, จังหวัด, รหัสไปรษณีย์"
             className="w-full resize-none rounded-xl border bg-muted/40 p-3 text-sm outline-none ring-primary/30 focus:bg-white focus:ring-2"
           />

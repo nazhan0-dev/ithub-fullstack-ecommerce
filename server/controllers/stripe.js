@@ -1,6 +1,6 @@
 const { one } = require('../config/db')
 const { stripe, toSatang } = require('../config/stripe')
-const { cartPricing, publicCoupon } = require('./coupon')
+const { MIN_PAYMENT, cartPricing, publicCoupon } = require('./coupon')
 
 exports.payment = async (req, res) => {
     try {
@@ -13,6 +13,9 @@ exports.payment = async (req, res) => {
         const pricing = await cartPricing(cart, Number(req.user.id))
         if (pricing.couponError) {
             return res.status(400).json({ message: pricing.couponError })
+        }
+        if (pricing.total < MIN_PAYMENT) {
+            return res.status(400).json({ message: `ยอดชำระขั้นต่ำ ฿${MIN_PAYMENT} กรุณาเพิ่มสินค้าในตะกร้า` })
         }
         const paymentIntent = await stripe.paymentIntents.create({
             amount: toSatang(pricing.total),

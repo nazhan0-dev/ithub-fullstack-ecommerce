@@ -5,7 +5,7 @@ import { FieldLabel, inputClass } from "./AdminUI";
 import { Button } from "@/components/ui/button";
 
 // ฟอร์มสินค้า ใช้ร่วมกันทั้งหน้าเพิ่มและแก้ไข
-const ProductForm = ({ form, setForm, onSubmit, submitLabel, submitting, onCancel }) => {
+const ProductForm = ({ form, setForm, onSubmit, submitLabel, submitting, onCancel, savedIds }) => {
   const categories = useEcomStore((state) => state.categories);
   const getCategory = useEcomStore((state) => state.getCategory);
 
@@ -61,7 +61,7 @@ const ProductForm = ({ form, setForm, onSubmit, submitLabel, submitting, onCance
 
       <div>
         <FieldLabel>รูปภาพสินค้า</FieldLabel>
-        <Uploadfile form={form} setForm={setForm} />
+        <Uploadfile form={form} setForm={setForm} savedIds={savedIds} />
       </div>
 
       <div className="flex justify-end gap-2 border-t pt-4">

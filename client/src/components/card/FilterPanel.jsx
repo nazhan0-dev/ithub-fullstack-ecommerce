@@ -56,7 +56,7 @@ const FilterPanel = ({ categorySelected, onToggleCategory, onClearCategory, pric
             {priceFormat(localPrice[0])}
           </span>
           <span className="rounded-full bg-foreground px-3 py-1 font-semibold text-background">
-            {priceFormat(localPrice[1])}
+            {priceFormat(localPrice[1])}{localPrice[1] >= PRICE_MAX && "+"}
           </span>
         </div>
         <Slider

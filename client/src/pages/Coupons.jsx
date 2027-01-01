@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { motion } from "motion/react";
 import { Loader2, TicketPercent } from "lucide-react";
 import { toast } from "react-toastify";
+import useGoToLogin from "../hooks/useGoToLogin";
 import useEcomStore from "../store/ecom-store";
 import { collectCoupon, listAvailableCoupons, listCouponCenter, myCoupons } from "../api/coupon";
 import CouponTicket, { CouponStamp } from "../components/CouponTicket";
@@ -25,7 +26,7 @@ const CollectButton = ({ collected, busy, justCollected, onClick }) =>
 // หน้าเก็บคูปอง (/coupons) + คูปองของฉัน (/coupons?tab=mine)
 const Coupons = () => {
   const user = useEcomStore((s) => s.user);
-  const navigate = useNavigate();
+  const goToLogin = useGoToLogin();
   const [params, setParams] = useSearchParams();
   const tab = user && params.get("tab") === "mine" ? "mine" : "center";
 
@@ -50,7 +51,7 @@ const Coupons = () => {
   const collect = async (c) => {
     if (!user) {
       toast.info("เข้าสู่ระบบก่อน เพื่อเก็บคูปอง", { toastId: "coupon-login" });
-      return navigate("/login");
+      return goToLogin();
     }
     setBusyId(c.id);
     try {
@@ -173,7 +174,7 @@ const Coupons = () => {
 
       {!user && (
         <p className="text-center text-sm text-muted-foreground">
-          <Link to="/login" className="font-semibold text-primary hover:underline">เข้าสู่ระบบ</Link> เพื่อเก็บคูปองไว้ใช้
+          <Link to="/login" state={{ from: "/coupons" }} className="font-semibold text-primary hover:underline">เข้าสู่ระบบ</Link> เพื่อเก็บคูปองไว้ใช้
         </p>
       )}
     </div>

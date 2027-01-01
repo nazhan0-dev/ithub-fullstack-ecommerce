@@ -325,3 +325,4 @@ exports.myCoupons = async (req, res) => {
 
 exports.cartPricing = cartPricing
 exports.publicCoupon = publicCoupon
+exports.MIN_PAYMENT = MIN_PAYMENT

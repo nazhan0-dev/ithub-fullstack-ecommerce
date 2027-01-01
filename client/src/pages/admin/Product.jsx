@@ -52,7 +52,7 @@ const Product = () => {
   }
 
   useEffect(() => {
-    getProduct(100);
+    getProduct();
     getCategory();
   }, [getProduct, getCategory]);
 
@@ -64,7 +64,7 @@ const Product = () => {
       toast.success("เพิ่มสินค้าเรียบร้อย");
       setForm(emptyProduct);
       setShowForm(false);
-      getProduct(100);
+      getProduct();
     } catch (error) {
       console.error(error);
       toast.error(error.response?.data?.message || "เพิ่มสินค้าไม่สำเร็จ");
@@ -78,10 +78,10 @@ const Product = () => {
     try {
       await deleteProduct(item.id);
       toast.success("ลบสินค้าเรียบร้อย");
-      getProduct(100);
+      getProduct();
     } catch (error) {
       console.error(error);
-      toast.error("ลบสินค้าไม่สำเร็จ");
+      toast.error(error.response?.data?.message || "ลบสินค้าไม่สำเร็จ");
     }
   };
 

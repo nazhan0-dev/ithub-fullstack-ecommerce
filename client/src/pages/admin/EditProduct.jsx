@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { toast } from "react-toastify";
 import { ArrowLeft, Loader2 } from "lucide-react";
+import { removeFiles } from "../../api/removefile";
 import { readProduct, updateProduct } from "../../api/product";
 import ProductForm from "../../components/admin/ProductForm";
 import { emptyProduct } from "../../utils/product";
@@ -12,19 +13,17 @@ const EditProduct = () => {
   const navigate = useNavigate();
 
   const [form, setForm] = useState(emptyProduct);
+  const [savedIds, setSavedIds] = useState([]); // รูปที่บันทึกไว้เดิม
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
     readProduct(id)
-      .then((res) =>
-        setForm({
-          ...emptyProduct,
-          ...res.data,
-          categoryId: res.data.categoryId ?? "",
-          images: res.data.images || [],
-        }),
-      )
+      .then((res) => {
+        const images = res.data.images || [];
+        setSavedIds(images.map((i) => i.public_id));
+        setForm({ ...emptyProduct, ...res.data, categoryId: res.data.categoryId ?? "", images });
+      })
       .catch((err) => {
         console.error(err);
         toast.error("ไม่พบสินค้า");
@@ -32,11 +31,21 @@ const EditProduct = () => {
       .finally(() => setLoading(false));
   }, [id]);
 
+  const formIds = form.images.map((i) => i.public_id);
+  const removeUnused = (ids) => ids.forEach((id) => removeFiles(id).catch(() => {}));
+
+  // ยกเลิก -> ทิ้งเฉพาะรูปที่เพิ่งอัปโหลด รูปเดิมอยู่ครบ
+  const handleCancel = () => {
+    removeUnused(formIds.filter((id) => !savedIds.includes(id)));
+    navigate("/admin/product");
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setSubmitting(true);
     try {
       await updateProduct(id, form);
+      removeUnused(savedIds.filter((saved) => !formIds.includes(saved)));
       toast.success("บันทึกการแก้ไขเรียบร้อย");
       navigate("/admin/product");
     } catch (error) {
@@ -69,7 +78,8 @@ const EditProduct = () => {
             onSubmit={handleSubmit}
             submitting={submitting}
             submitLabel="บันทึกการแก้ไข"
-            onCancel={() => navigate("/admin/product")}
+            onCancel={handleCancel}
+            savedIds={savedIds}
           />
         )}
       </Panel>

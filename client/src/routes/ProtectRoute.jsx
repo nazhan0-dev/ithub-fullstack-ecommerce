@@ -24,7 +24,7 @@ const ProtectRoute = ({ element, role = "user" }) => {
 
   // ยังไม่ได้ login -> ไปหน้า login แล้วกลับมาที่เดิมหลัง login
   if (!user) {
-    return <Navigate to="/login" replace state={{ from: location.pathname }} />;
+    return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />;
   }
   if (status === "checking") {
     return (

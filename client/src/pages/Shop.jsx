@@ -32,9 +32,10 @@ const Shop = () => {
       ? actionSearchFilters({
           query: query || undefined,
           category: categorySelected.length > 0 ? categorySelected : undefined,
-          price: priceActive ? [minPrice, maxPrice] : undefined,
+          // เลื่อนสุดแถบ = ไม่จำกัดราคาสูงสุด
+          price: priceActive ? [minPrice, maxPrice >= PRICE_MAX ? Number.MAX_SAFE_INTEGER : maxPrice] : undefined,
         })
-      : getProduct(100);
+      : getProduct();
     request.finally(() => setLoadedKey(filterKey));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filterKey]);

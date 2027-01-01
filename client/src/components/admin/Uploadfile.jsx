@@ -5,7 +5,8 @@ import { uploadFiles } from "../../api/uploadfile";
 import { removeFiles } from "../../api/removefile";
 import { resizeImage } from "../../utils/resizeImage";
 
-const Uploadfile = ({ form, setForm }) => {
+// savedIds: public_id ของรูปที่บันทึกกับสินค้าแล้ว -> กดลบแค่เอาออกจากฟอร์ม ไฟล์จริงถูกลบตอนกดบันทึก
+const Uploadfile = ({ form, setForm, savedIds = [] }) => {
   const [uploading, setUploading] = useState(0);
 
   const handleOnChange = async (e) => {
@@ -21,31 +22,33 @@ const Uploadfile = ({ form, setForm }) => {
     });
 
     setUploading((n) => n + images.length);
-    await Promise.all(
+    const uploaded = await Promise.all(
       images.map(async (file) => {
         try {
           const data = await resizeImage(file, 720, 0.95);
           const res = await uploadFiles(data);
           // ใช้ functional update เพื่อไม่ให้รูปที่อัปโหลดพร้อมกันทับกัน
           setForm((prev) => ({ ...prev, images: [...prev.images, res.data] }));
+          return true;
         } catch (err) {
           console.error(err);
           toast.error(`อัปโหลด ${file.name} ไม่สำเร็จ`);
+          return false;
         } finally {
           setUploading((n) => n - 1);
         }
       }),
     );
-    if (images.length > 0) toast.success("อัปโหลดรูปภาพเรียบร้อย");
+    if (uploaded.some(Boolean)) toast.success("อัปโหลดรูปภาพเรียบร้อย");
   };
 
   const handleDelete = (public_id) => {
+    const takeOut = () =>
+      setForm((prev) => ({ ...prev, images: prev.images.filter((item) => item.public_id !== public_id) }));
+    if (savedIds.includes(public_id)) return takeOut();
     removeFiles(public_id)
       .then(() => {
-        setForm((prev) => ({
-          ...prev,
-          images: prev.images.filter((item) => item.public_id !== public_id),
-        }));
+        takeOut();
         toast.info("ลบรูปภาพแล้ว");
       })
       .catch((err) => {

@@ -28,7 +28,7 @@ const CountUp = ({ value }) => {
     const controls = animate(0, value, {
       duration: 0.8,
       ease: "easeOut",
-      onUpdate: (v) => setShown(Math.round(v)),
+      onUpdate: (v) => setShown(v === value ? v : Math.round(v)),
     });
     return () => controls.stop();
   }, [value]);

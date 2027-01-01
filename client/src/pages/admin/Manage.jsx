@@ -26,7 +26,7 @@ const Manage = () => {
         toast.success("อัปเดตสถานะเรียบร้อย");
         loadUsers();
       })
-      .catch((err) => console.error(err));
+      .catch((err) => toast.error(err.response?.data?.message || "เปลี่ยนสถานะไม่สำเร็จ"));
   };
 
   const handleRole = (user, role) => {
@@ -35,7 +35,7 @@ const Manage = () => {
         toast.success("อัปเดตสิทธิ์เรียบร้อย");
         loadUsers();
       })
-      .catch((err) => console.error(err));
+      .catch((err) => toast.error(err.response?.data?.message || "เปลี่ยนสิทธิ์ไม่สำเร็จ"));
   };
 
   const q = keyword.trim().toLowerCase();

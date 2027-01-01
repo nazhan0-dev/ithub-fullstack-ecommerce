@@ -115,14 +115,16 @@ exports.userCart = async (req, res) => {
 exports.getUserCart = async (req, res) => {
     try {
         const cart = await one('SELECT * FROM cart WHERE orderedById = ? ORDER BY id DESC LIMIT 1', [Number(req.user.id)])
+        const { address } = await one('SELECT address FROM user WHERE id = ?', [Number(req.user.id)])
         if (!cart) {
-            return res.json({ products: [], cartTotal: 0, discount: 0, total: 0, coupon: null })
+            return res.json({ address, products: [], cartTotal: 0, discount: 0, total: 0, coupon: null })
         }
         const [full] = await withLineItems([cart], 'productoncart', 'cartId')
         const pricing = await cartPricing(cart, Number(req.user.id))
         // คูปองใช้ไม่ได้แล้ว (หมดอายุ/ครบจำนวน/ยอดไม่ถึง) -> ถอดออกจากตะกร้า แล้วแจ้งเหตุผล
         if (pricing.couponError) await query('UPDATE cart SET couponId = NULL WHERE id = ?', [cart.id])
         res.json({
+            address, // ที่อยู่ที่บันทึกไว้ล่าสุด ให้หน้าชำระเงินเติมให้
             products: full.products,
             cartTotal: full.cartTotal,
             discount: pricing.discount,

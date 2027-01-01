@@ -1,4 +1,4 @@
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
@@ -22,6 +22,7 @@ const registerSchema = z
 
 const Register = () => {
   const navigate = useNavigate();
+  const { state } = useLocation(); // หน้าที่จะกลับไปหลัง login
   const {
     register,
     handleSubmit,
@@ -35,7 +36,7 @@ const Register = () => {
     try {
       await registerUser(data);
       toast.success("สมัครสมาชิกสำเร็จ เข้าสู่ระบบได้เลย");
-      navigate("/login");
+      navigate("/login", { state });
     } catch (error) {
       console.error(error);
       toast.error(error.response?.data?.message || "สมัครสมาชิกไม่สำเร็จ");
@@ -49,7 +50,7 @@ const Register = () => {
       footer={
         <>
           มีบัญชีอยู่แล้ว?{" "}
-          <Link to="/login" className="font-semibold text-primary hover:underline">
+          <Link to="/login" state={state} className="font-semibold text-primary hover:underline">
             เข้าสู่ระบบ
           </Link>
         </>

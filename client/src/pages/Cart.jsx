@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import RollingNumber from "../components/RollingNumber";
 import { Link, useNavigate } from "react-router-dom";
@@ -16,8 +16,18 @@ const Cart = () => {
   const getTotalPrice = useEcomStore((state) => state.getTotalPrice);
   const actionUpdateQuantity = useEcomStore((state) => state.actionUpdateQuantity);
   const actionRemoveProduct = useEcomStore((state) => state.actionRemoveProduct);
+  const refreshCart = useEcomStore((state) => state.refreshCart);
   const navigate = useNavigate();
   const [saving, setSaving] = useState(false);
+
+  // ราคาหรือสต็อกเปลี่ยนหลังใส่ตะกร้า -> ปรับให้ตรงแล้วบอกลูกค้า
+  const syncCart = useCallback(async () => {
+    const notes = await refreshCart();
+    notes.forEach((note) => toast.info(note, { toastId: note, autoClose: 8000 }));
+  }, [refreshCart]);
+  useEffect(() => {
+    syncCart();
+  }, [syncCart]);
 
   const itemCount = carts.reduce((sum, item) => sum + item.count, 0);
 
@@ -29,6 +39,7 @@ const Cart = () => {
     } catch (err) {
       console.error(err);
       toast.warning(err.response?.data?.message || "บันทึกตะกร้าไม่สำเร็จ");
+      syncCart();
     } finally {
       setSaving(false);
     }

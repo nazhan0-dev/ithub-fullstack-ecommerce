@@ -1,13 +1,13 @@
 import { Heart } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
+import useGoToLogin from "../hooks/useGoToLogin";
 import useEcomStore from "../store/ecom-store";
 import { cn } from "@/lib/utils";
 
 // ปุ่มหัวใจ (รายการโปรด) — ใช้บนการ์ดสินค้าและหน้ารายละเอียด
 const HeartButton = ({ productId, className, size = 18 }) => {
-  const navigate = useNavigate();
+  const goToLogin = useGoToLogin();
   const user = useEcomStore((s) => s.user);
   const liked = useEcomStore((s) => s.wishlist.includes(productId));
   const toggleWishlist = useEcomStore((s) => s.toggleWishlist);
@@ -17,7 +17,7 @@ const HeartButton = ({ productId, className, size = 18 }) => {
     e.stopPropagation();
     if (!user) {
       toast.info("เข้าสู่ระบบก่อน เพื่อบันทึกรายการโปรด", { toastId: "wishlist-login" });
-      navigate("/login");
+      goToLogin();
       return;
     }
     try {

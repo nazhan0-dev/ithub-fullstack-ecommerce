@@ -3,8 +3,9 @@ import { persist, createJSONStorage } from "zustand/middleware";
 import { login, logoutUser } from "../api/auth";
 import { setUnauthorizedHandler } from "../api/client";
 import { listCategory } from "../api/category";
-import { listProduct, searchFilters } from "../api/product";
+import { listProduct, readProduct, searchFilters } from "../api/product";
 import { getWishlist, setWishlist } from "../api/user";
+import { priceFormat } from "../utils/number";
 
 const ecomStore = (set, get) => ({
   // token อยู่ใน httpOnly cookie (JavaScript อ่านไม่ได้) — เก็บแค่ข้อมูลผู้ใช้ไว้แสดงผล
@@ -52,6 +53,32 @@ const ecomStore = (set, get) => ({
       carts: state.carts.filter((item) => item.id !== productId),
     }));
   },
+  // ปรับตะกร้าให้ตรงกับร้านตอนนี้ (ราคา/สต็อกอาจเปลี่ยนหลังใส่ตะกร้า) คืนรายการข้อความที่ต้องบอกลูกค้า
+  refreshCart: async () => {
+    const notes = [];
+    const fresh = new Map();
+    await Promise.all(
+      get().carts.map(({ id }) =>
+        readProduct(id)
+          .then((res) => fresh.set(id, res.data))
+          // 404 = ร้านลบสินค้าแล้ว, ข้อผิดพลาดอื่น (เช่น เน็ตหลุด) -> คงของเดิมไว้
+          .catch((error) => error.response?.status === 404 && fresh.set(id, null)),
+      ),
+    );
+    const carts = get().carts.flatMap((item) => {
+      if (!fresh.has(item.id)) return [item];
+      const now = fresh.get(item.id);
+      if (!now || now.quantity <= 0) {
+        notes.push(`นำ ${item.title} ออกจากตะกร้า เพราะ${now ? "สินค้าหมด" : "ร้านเลิกขายแล้ว"}`);
+        return [];
+      }
+      if (now.price !== item.price) notes.push(`ราคา ${now.title} เปลี่ยนเป็น ${priceFormat(now.price)}`);
+      if (now.quantity < item.count) notes.push(`${now.title} เหลือ ${now.quantity} ชิ้น ปรับจำนวนให้แล้ว`);
+      return [{ ...now, count: Math.min(item.count, now.quantity) }];
+    });
+    set({ carts });
+    return notes;
+  },
   getTotalPrice: () => {
     return get().carts.reduce((total, item) => {
       return total + item.price * item.count;
@@ -70,7 +97,8 @@ const ecomStore = (set, get) => ({
       console.error(error);
     }
   },
-  getProduct: async (count) => {
+  // 1000 = จำนวนสูงสุดที่ server ให้ต่อครั้ง
+  getProduct: async (count = 1000) => {
     try {
       const res = await listProduct(count);
       set({ products: res.data });

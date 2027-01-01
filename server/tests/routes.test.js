@@ -308,7 +308,7 @@ describe('IT Hub API รายเส้น', { skip: !DB && 'ตั้ง TEST_D
         test('ใส่ / ดู / ล้างตะกร้า', async () => {
             const c = await newUser()
             const p = await newProduct({ price: 150 })
-            assert.deepEqual(await ok(c.get('/api/user/cart')), { products: [], cartTotal: 0, discount: 0, total: 0, coupon: null })
+            assert.deepEqual(await ok(c.get('/api/user/cart')), { address: null, products: [], cartTotal: 0, discount: 0, total: 0, coupon: null })
             await fillCart(c, p, 2)
             const cart = await ok(c.get('/api/user/cart'))
             assert.equal(cart.cartTotal, 300)
@@ -322,10 +322,19 @@ describe('IT Hub API รายเส้น', { skip: !DB && 'ตั้ง TEST_D
                 await fails(c.post('/api/user/cart', { cart }), 400)
             }
         })
+        test('ยอดต่ำกว่า ฿10 (ขั้นต่ำของ Stripe) -> 400 บอกเหตุผล ไม่ใช่ 500', async () => {
+            const u = await newUser()
+            await fillCart(u, await newProduct({ price: 5 }), 1)
+            const r = await u.post('/api/user/create-payment-intent', {})
+            assert.equal(r.status, 400)
+            assert.match(r.data.message, /ขั้นต่ำ ฿10/)
+        })
+
         test('บันทึกที่อยู่', async () => {
             const c = await newUser()
             await ok(c.post('/api/user/address', { address: ' 1 ถนนสุขุมวิท ' }))
             assert.equal((await dbQuery(DB, 'SELECT address FROM user WHERE id = ?', [c.id]))[0].address, '1 ถนนสุขุมวิท')
+            assert.equal((await ok(c.get('/api/user/cart'))).address, '1 ถนนสุขุมวิท')
             for (const address of [undefined, '', '  ', 5, {}, 'ก'.repeat(192)]) {
                 await fails(c.post('/api/user/address', { address }), 400)
             }

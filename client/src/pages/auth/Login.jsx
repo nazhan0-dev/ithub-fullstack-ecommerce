@@ -50,7 +50,7 @@ const Login = () => {
       footer={
         <>
           ยังไม่มีบัญชี?{" "}
-          <Link to="/register" className="font-semibold text-primary hover:underline">
+          <Link to="/register" state={location.state} className="font-semibold text-primary hover:underline">
             สมัครสมาชิก
           </Link>
         </>

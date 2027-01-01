@@ -7,6 +7,7 @@ import { readProduct } from "../api/product";
 import { getRestockAlert, setRestockAlert } from "../api/user";
 import { warnStockLimit } from "../utils/product";
 import ProductStage from "../components/product/ProductStage";
+import useGoToLogin from "../hooks/useGoToLogin";
 import { flyToCart } from "../utils/flyToCart";
 import useEcomStore from "../store/ecom-store";
 import { priceFormat } from "../utils/number";
@@ -15,6 +16,7 @@ import { cn } from "@/lib/utils";
 // หน้ารายละเอียดสินค้า (/product/:id) — กดการ์ดสินค้าแล้วมาหน้านี้
 const ProductDetail = ({ id }) => {
   const navigate = useNavigate();
+  const goToLogin = useGoToLogin();
   const carts = useEcomStore((s) => s.carts);
   const actionAddtoCart = useEcomStore((s) => s.actionAddtoCart);
   const actionUpdateQuantity = useEcomStore((s) => s.actionUpdateQuantity);
@@ -102,7 +104,7 @@ const ProductDetail = ({ id }) => {
   const toggleRestock = async () => {
     if (!user) {
       toast.info("เข้าสู่ระบบก่อน เพื่อรับการแจ้งเตือนเมื่อสินค้ามีของ");
-      navigate("/login");
+      goToLogin();
       return;
     }
     setSubscribing(true);

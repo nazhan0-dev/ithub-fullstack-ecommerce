@@ -32,7 +32,7 @@ const Rolling = ({ value, format }) => {
     const controls = animate(shown, value, {
       duration: still ? 0 : 0.7,
       ease: "easeOut",
-      onUpdate: (v) => setShown(Math.round(v)),
+      onUpdate: (v) => setShown(v === value ? v : Math.round(v)),
     });
     return () => controls.stop();
     // eslint-disable-next-line react-hooks/exhaustive-deps
