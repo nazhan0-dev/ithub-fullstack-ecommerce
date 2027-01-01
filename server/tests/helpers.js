@@ -1,5 +1,6 @@
 // ตัวช่วยของ API test: Stripe จำลอง, สร้างฐานข้อมูลทดสอบ, เปิด server, client ที่จำ cookie
 const http = require('node:http')
+const net = require('node:net')
 const path = require('node:path')
 const fs = require('node:fs')
 const { spawn } = require('node:child_process')
@@ -118,6 +119,48 @@ function startFakeStripe() {
     })
 }
 
+// ---------- Cloudinary จำลอง (อัปโหลด / ลบรูป) ----------
+// จำรูปที่อัปและลบไว้ให้เทสต์ตรวจ ไม่แตะบัญชีจริง
+function startFakeCloudinary() {
+    const uploaded = []
+    const destroyed = []
+    const server = http.createServer(async (req, res) => {
+        const chunks = []
+        for await (const c of req) chunks.push(c)
+        const body = Buffer.concat(chunks).toString('latin1')
+        const field = (name) => new RegExp(`name="${name}"\\r\\n\\r\\n([^\\r]*)`).exec(body)?.[1]
+        const send = (data) => {
+            res.writeHead(200, { 'content-type': 'application/json' })
+            res.end(JSON.stringify(data))
+        }
+        if (req.url.endsWith('/destroy')) {
+            const id = field('public_id')
+            destroyed.push(id)
+            return send({ result: id === 'missing' ? 'not found' : id === 'broken' ? 'error' : 'ok' })
+        }
+        const id = `${field('folder')}/${field('public_id')}`
+        uploaded.push(id)
+        const url = `http://images.test/${id}.jpg`
+        send({ asset_id: `asset-${uploaded.length}`, public_id: id, url, secure_url: url.replace('http:', 'https:') })
+    })
+    return new Promise((resolve) => {
+        server.listen(0, '127.0.0.1', () => {
+            resolve({
+                // SDK อ่าน upload_prefix จาก CLOUDINARY_URL -> ชี้มาที่เครื่องนี้แทน api.cloudinary.com
+                env: {
+                    CLOUDINARY_CLOUD_NAME: 'test',
+                    CLOUDINARY_API_KEY: 'key',
+                    CLOUDINARY_API_SECRET: 'secret',
+                    CLOUDINARY_URL: `cloudinary://key:secret@test?upload_prefix=http://127.0.0.1:${server.address().port}`,
+                },
+                uploaded,
+                destroyed,
+                close: () => new Promise((r) => server.close(r)),
+            })
+        })
+    })
+}
+
 // ---------- ฐานข้อมูลทดสอบ ----------
 // ลบแล้วสร้างใหม่จาก db/schema.sql ทุกครั้ง — บังคับชื่อลงท้าย _test กันลบฐานข้อมูลจริงโดยไม่ตั้งใจ
 async function resetDatabase(databaseUrl) {
@@ -155,6 +198,14 @@ async function createAdmin(databaseUrl, email, password) {
 }
 
 // ---------- เปิด server จริงเป็น process แยก ----------
+const freePort = () =>
+    new Promise((resolve) => {
+        const s = net.createServer().listen(0, '127.0.0.1', () => {
+            const { port } = s.address()
+            s.close(() => resolve(port))
+        })
+    })
+
 function startServer(env) {
     const logFile = path.join(require('node:os').tmpdir(), `ithub-test-server-${process.pid}-${env.PORT}.log`)
     const log = fs.createWriteStream(logFile)
@@ -230,4 +281,4 @@ function makeClient(baseUrl, { origin, ip } = {}) {
     return client
 }
 
-module.exports = { startFakeStripe, resetDatabase, dbQuery, createAdmin, startServer, makeClient }
+module.exports = { startFakeStripe, startFakeCloudinary, resetDatabase, dbQuery, createAdmin, freePort, startServer, makeClient }

@@ -22,7 +22,7 @@ async function refundPayment(paymentIntentId) {
         )
     } catch (error) {
         // คืนไปแล้ว (เช่น เกิน 24 ชม. ที่ key หมดอายุ) หรือ Stripe ขัดข้อง -> บันทึกไว้ให้ตรวจสอบ
-        console.log('Refund failed', paymentIntentId, error.message)
+        console.error('Refund failed', paymentIntentId, error.message)
     }
 }
 
@@ -152,4 +152,4 @@ async function fulfillPayment(paymentIntentId, expectedUserId = null) {
     })
 }
 
-module.exports = { fulfillPayment, refundPayment }
+module.exports = { fulfillPayment }

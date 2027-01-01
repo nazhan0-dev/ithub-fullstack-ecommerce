@@ -15,10 +15,10 @@ exports.register = async (req, res) => {
     try {
         const { email, password } = req.body || {}
         if (typeof email !== 'string' || !email.trim()) {
-            return res.status(400).json({ message: 'Email is required !!' })
+            return res.status(400).json({ message: 'กรุณากรอกอีเมล' })
         }
         if (typeof password !== 'string' || !password) {
-            return res.status(400).json({ message: 'Password is required !!' })
+            return res.status(400).json({ message: 'กรุณากรอกรหัสผ่าน' })
         }
         const cleanEmail = email.trim().toLowerCase()
         if (cleanEmail.length > 191 || !EMAIL_RE.test(cleanEmail)) {
@@ -30,7 +30,7 @@ exports.register = async (req, res) => {
 
         const user = await one('SELECT id FROM user WHERE email = ?', [cleanEmail])
         if (user) {
-            return res.status(400).json({ message: 'Email Already Exists !!' })
+            return res.status(400).json({ message: 'อีเมลนี้มีผู้ใช้แล้ว' })
         }
 
         const hashPassword = await bcrypt.hash(password, 10)
@@ -42,9 +42,9 @@ exports.register = async (req, res) => {
         res.send('Register Success')
     } catch (error) {
         if (error.code === 'ER_DUP_ENTRY') {
-            return res.status(400).json({ message: 'Email Already Exists !!' })
+            return res.status(400).json({ message: 'อีเมลนี้มีผู้ใช้แล้ว' })
         }
-        console.log(error)
+        console.error(error)
         res.status(500).json({ message: 'Server Error' })
     }
 }
@@ -89,7 +89,7 @@ exports.login = async (req, res) => {
         setAuthCookie(res, signToken(payload))
         res.json({ payload })
     } catch (error) {
-        console.log(error)
+        console.error(error)
         res.status(500).json({ message: 'Server Error' })
     }
 }
@@ -99,7 +99,7 @@ exports.currentUser = async (req, res) => {
         const user = await one('SELECT id, email, name, role FROM user WHERE email = ?', [req.user.email])
         res.json({ user })
     } catch (error) {
-        console.log(error)
+        console.error(error)
         res.status(500).json({ message: 'Server Error' })
     }
 }

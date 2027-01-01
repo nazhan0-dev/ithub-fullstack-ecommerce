@@ -32,4 +32,4 @@ const clearAuthCookie = (res) => res.clearCookie(COOKIE_NAME, cookieOptions)
 const signToken = ({ id, email, role }, loginAt = Math.floor(Date.now() / 1000)) =>
     jwt.sign({ id, email, role, loginAt }, process.env.SECRET, { expiresIn: IDLE_SECONDS })
 
-module.exports = { COOKIE_NAME, IDLE_SECONDS, MAX_SECONDS, RENEW_AFTER_SECONDS, setAuthCookie, clearAuthCookie, signToken }
+module.exports = { COOKIE_NAME, MAX_SECONDS, RENEW_AFTER_SECONDS, setAuthCookie, clearAuthCookie, signToken }

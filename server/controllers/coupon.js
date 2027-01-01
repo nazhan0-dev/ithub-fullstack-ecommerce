@@ -91,7 +91,7 @@ exports.applyCoupon = async (req, res) => {
             coupon: publicCoupon(result.coupon),
         })
     } catch (error) {
-        console.log(error)
+        console.error(error)
         res.status(500).json({ message: 'Server Error' })
     }
 }
@@ -102,7 +102,7 @@ exports.removeCoupon = async (req, res) => {
         await query('UPDATE cart SET couponId = NULL WHERE orderedById = ?', [Number(req.user.id)])
         res.json({ ok: true })
     } catch (error) {
-        console.log(error)
+        console.error(error)
         res.status(500).json({ message: 'Server Error' })
     }
 }
@@ -145,7 +145,8 @@ function parseCoupon(body) {
         isPublic: body.isPublic === undefined ? true : !!body.isPublic,
     }
     if (!/^[A-Z0-9._-]{3,40}$/.test(data.code)) return { error: 'โค้ดต้องเป็นภาษาอังกฤษ/ตัวเลข 3–40 ตัว (ใช้ . - _ ได้ เว้นวรรคไม่ได้)' }
-    if (!(data.value > 0)) return { error: 'มูลค่าส่วนลดต้องมากกว่า 0' }
+    if (data.description && data.description.length > 191) return { error: 'คำอธิบายยาวเกิน 191 ตัวอักษร' }
+    if (!(data.value > 0) || !Number.isFinite(data.value)) return { error: 'มูลค่าส่วนลดต้องมากกว่า 0' }
     if (data.type === 'percent' && data.value > 100) return { error: 'ส่วนลดแบบ % ต้องไม่เกิน 100' }
     if (data.type === 'fixed') data.maxDiscount = null
     for (const [k, label] of [['minOrder', 'ยอดขั้นต่ำ'], ['maxDiscount', 'ลดสูงสุด'], ['usageLimit', 'จำนวนครั้งทั้งหมด'], ['perUserLimit', 'จำนวนครั้งต่อคน']]) {
@@ -162,7 +163,7 @@ exports.listCoupons = async (req, res) => {
     try {
         res.json(await withUsage(await query('SELECT * FROM coupon ORDER BY id DESC')))
     } catch (error) {
-        console.log(error)
+        console.error(error)
         res.status(500).json({ message: 'Server Error' })
     }
 }
@@ -180,7 +181,7 @@ exports.createCoupon = async (req, res) => {
         res.json(coupon)
     } catch (error) {
         if (error.code === 'ER_DUP_ENTRY') return res.status(400).json({ message: 'มีโค้ดนี้อยู่แล้ว' })
-        console.log(error)
+        console.error(error)
         res.status(500).json({ message: 'Server Error' })
     }
 }
@@ -206,7 +207,7 @@ exports.updateCoupon = async (req, res) => {
         res.json(coupon)
     } catch (error) {
         if (error.code === 'ER_DUP_ENTRY') return res.status(400).json({ message: 'มีโค้ดนี้อยู่แล้ว' })
-        console.log(error)
+        console.error(error)
         res.status(500).json({ message: 'Server Error' })
     }
 }
@@ -218,7 +219,7 @@ exports.deleteCoupon = async (req, res) => {
         if (result.affectedRows === 0) return res.status(404).json({ message: 'ไม่พบคูปอง' })
         res.json({ ok: true })
     } catch (error) {
-        console.log(error)
+        console.error(error)
         res.status(500).json({ message: 'Server Error' })
     }
 }
@@ -255,7 +256,7 @@ exports.listAvailable = async (req, res) => {
     try {
         res.json((await availableCoupons()).map(shopCoupon))
     } catch (error) {
-        console.log(error)
+        console.error(error)
         res.status(500).json({ message: 'Server Error' })
     }
 }
@@ -267,7 +268,7 @@ exports.listCenter = async (req, res) => {
         const collected = new Set(mine.map((r) => r.couponId))
         res.json((await availableCoupons()).map((c) => ({ ...shopCoupon(c), collected: collected.has(c.id) })))
     } catch (error) {
-        console.log(error)
+        console.error(error)
         res.status(500).json({ message: 'Server Error' })
     }
 }
@@ -284,7 +285,7 @@ exports.collect = async (req, res) => {
         )
         res.json({ ok: true, coupon: { ...shopCoupon(coupon), collected: true } })
     } catch (error) {
-        console.log(error)
+        console.error(error)
         res.status(500).json({ message: 'Server Error' })
     }
 }
@@ -295,6 +296,7 @@ exports.myCoupons = async (req, res) => {
     try {
         const userId = Number(req.user.id)
         const subtotal = req.query.subtotal != null ? Number(req.query.subtotal) : null
+        if (Number.isNaN(subtotal)) return res.status(400).json({ message: 'ยอดตะกร้าไม่ถูกต้อง' })
         const rows = await query(
             `SELECT c.*, uc.collectedAt FROM usercoupon uc JOIN coupon c ON c.id = uc.couponId
              WHERE uc.userId = ? ORDER BY uc.id DESC`,
@@ -316,7 +318,7 @@ exports.myCoupons = async (req, res) => {
         }
         res.json(list)
     } catch (error) {
-        console.log(error)
+        console.error(error)
         res.status(500).json({ message: 'Server Error' })
     }
 }

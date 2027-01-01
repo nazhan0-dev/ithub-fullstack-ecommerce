@@ -1,12 +1,7 @@
-const cloudinary = require('cloudinary').v2
+const cloudinary = require('../config/cloudinary')
 const { query, one, transaction, withCategoryAndImages } = require('../config/db')
 const { notifyRestock } = require('./notification')
-
-cloudinary.config({
-    cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
-    api_key: process.env.CLOUDINARY_API_KEY,
-    api_secret: process.env.CLOUDINARY_API_SECRET,
-})
+const { MAX_INT, toId, isText } = require('../config/validate')
 
 // คอลัมน์ที่อนุญาตให้เรียงลำดับ (กัน SQL injection จากชื่อคอลัมน์)
 const SORTABLE = ['id', 'title', 'price', 'sold', 'quantity', 'createdAt', 'updatedAt']
@@ -16,26 +11,46 @@ const toInt = (v, fallback) => {
     return Number.isNaN(n) ? fallback : n
 }
 
-const productFields = (body) => [
-    body.title,
-    body.description,
-    parseFloat(body.price),
-    parseInt(body.quantity, 10),
-    body.categoryId === '' || body.categoryId == null ? null : parseInt(body.categoryId, 10),
-    // เกณฑ์แจ้งเตือนสินค้าใกล้หมด (ไม่ส่งมา = 5, 0 = ไม่แจ้ง)
-    Math.max(0, toInt(body.lowStockThreshold, 5)),
-]
+// จำนวนรายการที่ขอได้ต่อครั้ง: 1-1000
+const toLimit = (v, fallback) => Math.min(1000, Math.max(1, toInt(v, fallback)))
 
-// ข้อมูลยาวเกินช่องในฐานข้อมูล -> แจ้ง 400 พร้อมบอกว่าช่องไหน (แทน 500 เฉย ๆ)
+const isEmpty = (v) => v === '' || v == null
+const isQuantity = (v) => Number.isInteger(v) && v >= 0 && v <= MAX_INT
+const isImage = (img) => isText(img?.public_id, 191) && isText(img.url, 191) && isText(img.secure_url, 191)
+
+// ตรวจและแปลงข้อมูลสินค้าจากฟอร์ม -> { values, images } หรือ { error }
+function parseProduct(body) {
+    const price = isEmpty(body.price) ? NaN : Number(body.price)
+    const quantity = isEmpty(body.quantity) ? NaN : Number(body.quantity)
+    const categoryId = isEmpty(body.categoryId) ? null : toId(body.categoryId)
+    // เกณฑ์แจ้งเตือนสินค้าใกล้หมด (ไม่ส่งมา = 5, 0 = ไม่แจ้ง)
+    const threshold = isEmpty(body.lowStockThreshold) ? 5 : Number(body.lowStockThreshold)
+    const images = body.images ?? []
+
+    if (!isText(body.title, 255)) return { error: 'กรุณากรอกชื่อสินค้า (ไม่เกิน 255 ตัวอักษร)' }
+    if (!isEmpty(body.description) && typeof body.description !== 'string') return { error: 'รายละเอียดสินค้าไม่ถูกต้อง' }
+    if (!Number.isFinite(price) || price < 0) return { error: 'ราคาสินค้าไม่ถูกต้อง' }
+    if (!isQuantity(quantity)) return { error: 'จำนวนสินค้าต้องเป็นจำนวนเต็มตั้งแต่ 0' }
+    if (!isEmpty(body.categoryId) && !categoryId) return { error: 'หมวดหมู่ไม่ถูกต้อง' }
+    if (!isQuantity(threshold)) return { error: 'เกณฑ์แจ้งเตือนสินค้าใกล้หมดไม่ถูกต้อง' }
+    if (!Array.isArray(images) || !images.every(isImage)) return { error: 'ข้อมูลรูปสินค้าไม่ถูกต้อง' }
+
+    return { values: [body.title.trim(), body.description || '', price, quantity, categoryId, threshold], images }
+}
+
+// ฐานข้อมูลไม่รับข้อมูล -> แจ้ง 400 พร้อมบอกว่าช่องไหน (แทน 500 เฉย ๆ)
 const saveError = (res, error) => {
-    console.log(error)
     if (error.code === 'ER_DATA_TOO_LONG') {
-        return res.status(400).json({ message: 'ข้อความยาวเกินไป (ชื่อสินค้าไม่เกิน 255 ตัวอักษร)' })
+        return res.status(400).json({ message: 'รายละเอียดสินค้ายาวเกินไป' })
     }
+    if (error.code === 'ER_NO_REFERENCED_ROW_2') {
+        return res.status(400).json({ message: 'ไม่พบหมวดหมู่ที่เลือก' })
+    }
+    console.error(error)
     res.status(500).json({ message: 'Server Error' })
 }
 
-async function insertImages(productId, images = [], conn) {
+async function insertImages(productId, images, conn) {
     if (!images.length) return
     await query(
         'INSERT INTO image (asset_id, public_id, url, secure_url, productId, createdAt, updatedAt) VALUES ?',
@@ -46,14 +61,16 @@ async function insertImages(productId, images = [], conn) {
 
 exports.create = async (req, res) => {
     try {
+        const { values, images, error } = parseProduct(req.body)
+        if (error) return res.status(400).json({ message: error })
         const product = await transaction(async (conn) => {
             const result = await query(
                 `INSERT INTO product (title, description, price, quantity, categoryId, lowStockThreshold, createdAt, updatedAt)
                  VALUES (?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(3), UTC_TIMESTAMP(3))`,
-                productFields(req.body),
+                values,
                 conn
             )
-            await insertImages(result.insertId, req.body.images, conn)
+            await insertImages(result.insertId, images, conn)
             return one('SELECT * FROM product WHERE id = ?', [result.insertId], conn)
         })
         res.send(product)
@@ -64,11 +81,11 @@ exports.create = async (req, res) => {
 
 exports.list = async (req, res) => {
     try {
-        const count = toInt(req.params.count, 20)
+        const count = toLimit(req.params.count, 20)
         const products = await query('SELECT * FROM product ORDER BY createdAt DESC LIMIT ?', [count])
         res.send(await withCategoryAndImages(products))
     } catch (error) {
-        console.log(error)
+        console.error(error)
         res.status(500).json({ message: 'Server Error' })
     }
 }
@@ -82,7 +99,7 @@ exports.read = async (req, res) => {
         const [full] = await withCategoryAndImages([product])
         res.send(full)
     } catch (error) {
-        console.log(error)
+        console.error(error)
         res.status(500).json({ message: 'Server Error' })
     }
 }
@@ -90,17 +107,19 @@ exports.read = async (req, res) => {
 exports.update = async (req, res) => {
     try {
         const id = Number(req.params.id)
+        const { values, images, error } = parseProduct(req.body)
+        if (error) return res.status(400).json({ message: error })
         const product = await transaction(async (conn) => {
             const result = await query(
                 `UPDATE product SET title = ?, description = ?, price = ?, quantity = ?, categoryId = ?, lowStockThreshold = ?, updatedAt = UTC_TIMESTAMP(3)
                  WHERE id = ?`,
-                [...productFields(req.body), id],
+                [...values, id],
                 conn
             )
             if (result.affectedRows === 0) return null
             // แทนที่รูปทั้งหมดด้วยชุดใหม่
             await query('DELETE FROM image WHERE productId = ?', [id], conn)
-            await insertImages(id, req.body.images, conn)
+            await insertImages(id, images, conn)
             const updated = await one('SELECT * FROM product WHERE id = ?', [id], conn)
             // เติมสต็อกแล้ว -> แจ้งลูกค้าที่กด "แจ้งเตือนเมื่อมีของ" ไว้
             await notifyRestock(updated, conn)
@@ -139,7 +158,7 @@ exports.remove = async (req, res) => {
         await query('DELETE FROM product WHERE id = ?', [id])
         res.send('Delete Success !!')
     } catch (error) {
-        console.log(error)
+        console.error(error)
         res.status(500).json({ message: 'Server Error' })
     }
 }
@@ -149,10 +168,10 @@ exports.listby = async (req, res) => {
         const { sort, order, limit } = req.body
         const column = SORTABLE.includes(sort) ? sort : 'createdAt'
         const direction = String(order).toLowerCase() === 'asc' ? 'ASC' : 'DESC'
-        const products = await query(`SELECT * FROM product ORDER BY \`${column}\` ${direction} LIMIT ?`, [toInt(limit, 12)])
+        const products = await query(`SELECT * FROM product ORDER BY \`${column}\` ${direction} LIMIT ?`, [toLimit(limit, 12)])
         res.send(await withCategoryAndImages(products))
     } catch (error) {
-        console.log(error)
+        console.error(error)
         res.status(500).json({ message: 'Server Error' })
     }
 }
@@ -169,19 +188,23 @@ exports.searchFilters = async (req, res) => {
             params.push(`%${String(text).replace(/[\\%_]/g, '\\$&')}%`)
         }
         if (Array.isArray(category) && category.length > 0) {
+            const ids = category.map(toId)
+            if (ids.includes(null)) return res.status(400).json({ message: 'หมวดหมู่ไม่ถูกต้อง' })
             where.push('categoryId IN (?)')
-            params.push(category.map((id) => Number(id)))
+            params.push(ids)
         }
         if (Array.isArray(price) && price.length === 2) {
+            const range = price.map(Number)
+            if (!range.every(Number.isFinite)) return res.status(400).json({ message: 'ช่วงราคาไม่ถูกต้อง' })
             where.push('price BETWEEN ? AND ?')
-            params.push(Number(price[0]), Number(price[1]))
+            params.push(...range)
         }
 
         const sql = `SELECT * FROM product ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY createdAt DESC`
         const products = await query(sql, params)
         res.send(await withCategoryAndImages(products))
     } catch (error) {
-        console.log(error)
+        console.error(error)
         res.status(500).json({ message: 'Server Error' })
     }
 }
@@ -190,14 +213,19 @@ exports.searchFilters = async (req, res) => {
 
 exports.createImages = async (req, res) => {
     try {
-        const result = await cloudinary.uploader.upload(req.body.image, {
+        // รับเฉพาะรูปแบบ data URL: ถ้าปล่อยข้อความอื่น SDK จะมองเป็น path แล้วอ่านไฟล์ในเครื่อง server ขึ้นไปแทน
+        const { image } = req.body
+        if (typeof image !== 'string' || !/^data:image\/(jpeg|png|webp|gif|avif);base64,/.test(image)) {
+            return res.status(400).json({ message: 'กรุณาเลือกไฟล์รูปภาพ' })
+        }
+        const result = await cloudinary.uploader.upload(image, {
             public_id: `${Date.now()}`,
-            resource_type: 'auto',
+            resource_type: 'image',
             folder: 'Ecom',
         })
         res.send(result)
     } catch (error) {
-        console.log(error)
+        console.error(error)
         res.status(500).json({ message: 'Server Error' })
     }
 }
@@ -205,7 +233,7 @@ exports.createImages = async (req, res) => {
 exports.removeImage = async (req, res) => {
     try {
         const { public_id } = req.body
-        if (!public_id) {
+        if (!isText(public_id, 191)) {
             return res.status(400).json({ message: 'public_id is required' })
         }
         const result = await cloudinary.uploader.destroy(public_id)
@@ -215,7 +243,7 @@ exports.removeImage = async (req, res) => {
         }
         res.send('Remove Image Success!!!')
     } catch (err) {
-        console.log(err)
+        console.error(err)
         res.status(500).json({ message: 'Server Error' })
     }
 }

@@ -11,7 +11,7 @@ exports.listWishlist = async (req, res) => {
         )
         res.json(await withCategoryAndImages(products))
     } catch (error) {
-        console.log(error)
+        console.error(error)
         res.status(500).json({ message: 'Server Error' })
     }
 }
@@ -34,7 +34,7 @@ exports.setWishlist = async (req, res) => {
         )
         res.json({ liked: true })
     } catch (error) {
-        console.log(error)
+        console.error(error)
         res.status(500).json({ message: 'Server Error' })
     }
 }

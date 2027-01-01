@@ -2,6 +2,7 @@ const { query, one, transaction, withLineItems } = require('../config/db')
 const { stripe } = require('../config/stripe')
 const { cartPricing, publicCoupon } = require('./coupon')
 const { fulfillPayment } = require('../services/order')
+const { toId, isText } = require('../config/validate')
 
 // ---------- admin: จัดการผู้ใช้ ----------
 
@@ -10,7 +11,7 @@ exports.listUsers = async (req, res) => {
         const users = await query('SELECT id, email, role, enabled, address FROM user ORDER BY id')
         res.send(users)
     } catch (error) {
-        console.log(error)
+        console.error(error)
         res.status(500).json({ message: 'Server Error' })
     }
 }
@@ -18,10 +19,16 @@ exports.listUsers = async (req, res) => {
 exports.changeStatus = async (req, res) => {
     try {
         const { id, enabled } = req.body
-        await query('UPDATE user SET enabled = ?, updatedAt = UTC_TIMESTAMP(3) WHERE id = ?', [Boolean(enabled), Number(id)])
+        if (typeof enabled !== 'boolean') {
+            return res.status(400).json({ message: 'Invalid status' })
+        }
+        const result = await query('UPDATE user SET enabled = ?, updatedAt = UTC_TIMESTAMP(3) WHERE id = ?', [enabled, toId(id)])
+        if (result.affectedRows === 0) {
+            return res.status(404).json({ message: 'User not found' })
+        }
         res.send('Update Status Success !!!')
     } catch (error) {
-        console.log(error)
+        console.error(error)
         res.status(500).json({ message: 'Server Error' })
     }
 }
@@ -32,10 +39,13 @@ exports.changeRole = async (req, res) => {
         if (!['user', 'admin'].includes(role)) {
             return res.status(400).json({ message: 'Invalid role' })
         }
-        await query('UPDATE user SET role = ?, updatedAt = UTC_TIMESTAMP(3) WHERE id = ?', [role, Number(id)])
+        const result = await query('UPDATE user SET role = ?, updatedAt = UTC_TIMESTAMP(3) WHERE id = ?', [role, toId(id)])
+        if (result.affectedRows === 0) {
+            return res.status(404).json({ message: 'User not found' })
+        }
         res.send('Update Role Success !!!')
     } catch (error) {
-        console.log(error)
+        console.error(error)
         res.status(500).json({ message: 'Server Error' })
     }
 }
@@ -47,15 +57,15 @@ exports.userCart = async (req, res) => {
         const { cart } = req.body
         const userId = Number(req.user.id)
         if (!Array.isArray(cart) || cart.length === 0) {
-            return res.status(400).json({ ok: false, message: 'Cart is Empty' })
+            return res.status(400).json({ ok: false, message: 'ยังไม่มีสินค้าในตะกร้า' })
         }
 
         // รวมจำนวนของสินค้าเดียวกัน และรับเฉพาะจำนวนเต็มบวก
         const counts = new Map()
         for (const item of cart) {
-            const productId = Number(item.id)
-            const count = Number(item.count)
-            if (!Number.isInteger(productId) || !Number.isInteger(count) || count < 1) {
+            const productId = toId(item?.id)
+            const count = Number(item?.count)
+            if (!productId || !Number.isInteger(count) || count < 1) {
                 return res.status(400).json({ ok: false, message: 'Invalid cart item' })
             }
             counts.set(productId, (counts.get(productId) || 0) + count)
@@ -69,7 +79,7 @@ exports.userCart = async (req, res) => {
             if (!product || count > product.quantity) {
                 return res.status(400).json({
                     ok: false,
-                    message: `ขออภัย. สินค้า ${product?.title || 'product'} หมด`,
+                    message: product ? `สินค้า ${product.title} มีไม่พอ (เหลือ ${product.quantity} ชิ้น)` : 'ไม่พบสินค้าบางรายการในตะกร้า',
                 })
             }
         }
@@ -98,7 +108,7 @@ exports.userCart = async (req, res) => {
 
         res.send('Add Cart Ok')
     } catch (error) {
-        console.log(error)
+        console.error(error)
         res.status(500).json({ message: 'Server Error' })
     }
 }
@@ -122,7 +132,7 @@ exports.getUserCart = async (req, res) => {
             couponError: pricing.couponError || null,
         })
     } catch (error) {
-        console.log(error)
+        console.error(error)
         res.status(500).json({ message: 'Server Error' })
     }
 }
@@ -135,7 +145,7 @@ exports.emptyCart = async (req, res) => {
         }
         res.json({ message: 'Cart Empty Success', deletedCount: result.affectedRows })
     } catch (error) {
-        console.log(error)
+        console.error(error)
         res.status(500).json({ message: 'Server Error' })
     }
 }
@@ -143,10 +153,13 @@ exports.emptyCart = async (req, res) => {
 exports.saveAddress = async (req, res) => {
     try {
         const { address } = req.body
-        await query('UPDATE user SET address = ?, updatedAt = UTC_TIMESTAMP(3) WHERE id = ?', [address, Number(req.user.id)])
+        if (!isText(address, 191)) {
+            return res.status(400).json({ message: 'กรุณากรอกที่อยู่จัดส่ง (ไม่เกิน 191 ตัวอักษร)' })
+        }
+        await query('UPDATE user SET address = ?, updatedAt = UTC_TIMESTAMP(3) WHERE id = ?', [address.trim(), Number(req.user.id)])
         res.json({ ok: true, message: 'Address update success' })
     } catch (error) {
-        console.log(error)
+        console.error(error)
         res.status(500).json({ message: 'Server Error' })
     }
 }
@@ -160,7 +173,7 @@ exports.saveOrder = async (req, res) => {
         const result = await fulfillPayment(req.body?.paymentIntent?.id, Number(req.user.id))
         res.status(result.status).json(result.body)
     } catch (error) {
-        console.log(error)
+        console.error(error)
         res.status(500).json({ message: 'Server Error' })
     }
 }
@@ -170,7 +183,7 @@ exports.getOrder = async (req, res) => {
         const orders = await query('SELECT * FROM `order` WHERE orderedById = ? ORDER BY id', [Number(req.user.id)])
         res.json({ ok: true, orders: await withLineItems(orders, 'productonorder', 'orderId') })
     } catch (error) {
-        console.log(error)
+        console.error(error)
         res.status(500).json({ message: 'Server Error' })
     }
 }
@@ -222,7 +235,7 @@ exports.cancelOrder = async (req, res) => {
         }
         res.json({ ok: true, order: result.order })
     } catch (error) {
-        console.log(error)
+        console.error(error)
         if (error.type?.startsWith?.('Stripe')) {
             return res.status(502).json({ ok: false, message: 'คืนเงินไม่สำเร็จ กรุณาลองใหม่หรือติดต่อร้าน' })
         }

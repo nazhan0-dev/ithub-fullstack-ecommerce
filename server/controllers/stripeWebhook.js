@@ -28,7 +28,7 @@ exports.webhook = async (req, res) => {
             }
         } catch (error) {
             // ขัดข้องชั่วคราว (เช่น ฐานข้อมูล) -> ตอบ 500 ให้ Stripe ส่งซ้ำภายหลัง
-            console.log(error)
+            console.error(error)
             return res.status(500).json({ message: 'Server Error' })
         }
     }

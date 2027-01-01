@@ -34,6 +34,11 @@ app.post('/api/stripe/webhook', express.raw({ type: 'application/json', limit: '
 // body ที่ใหญ่เกินจะได้ 413 — ตั้งเผื่อน้อย ๆ กันการส่งข้อมูลก้อนใหญ่ถล่ม server
 app.use('/api/images', express.json({ limit: '8mb' }))
 app.use(express.json({ limit: '1mb' }))
+// ไม่ส่ง body มาเลย -> ให้เป็น {} เพื่อให้แต่ละ API ตอบ 400 บอกว่าขาดอะไร (ไม่ใช่ 500)
+app.use((req, res, next) => {
+    req.body ??= {}
+    next()
+})
 app.use(cookieParser())
 // credentials: true -> อนุญาตให้หน้าเว็บส่ง cookie มากับ request
 // origin ที่ไม่อยู่ในรายการ -> ไม่ส่ง header CORS กลับ (เบราว์เซอร์จะบล็อกเอง)
@@ -67,7 +72,7 @@ app.use((err, req, res, next) => {
     if (err.type === 'entity.parse.failed') {
         return res.status(400).json({ message: 'รูปแบบข้อมูลไม่ถูกต้อง (JSON)' })
     }
-    console.log(err)
+    console.error(err)
     res.status(err.status || 500).json({ message: 'Server Error' })
 })
 

@@ -1,6 +1,7 @@
 // แบนเนอร์หน้าแรก — admin อัปรูปสินค้าติดกระแส (เช่น มือถือรุ่นใหม่, การ์ดจอ) แล้วลิงก์ไปหน้าสินค้า
-const cloudinary = require('cloudinary').v2
+const cloudinary = require('../config/cloudinary')
 const { query, one } = require('../config/db')
+const { isText } = require('../config/validate')
 
 const fields = (body) => {
     const title = String(body.title || '').trim()
@@ -9,10 +10,12 @@ const fields = (body) => {
     return { title, subtitle, productId }
 }
 
-const invalid = ({ title }, image) => {
+const invalid = ({ title, subtitle, productId }, image) => {
     if (!title) return 'กรุณาใส่ชื่อแบนเนอร์'
     if (title.length > 120) return 'ชื่อแบนเนอร์ยาวเกิน 120 ตัวอักษร'
-    if (image !== undefined && (!image?.secure_url || !image?.public_id)) return 'กรุณาอัปโหลดรูปแบนเนอร์'
+    if (subtitle && subtitle.length > 200) return 'คำอธิบายยาวเกิน 200 ตัวอักษร'
+    if (Number.isNaN(productId)) return 'ไม่พบสินค้าที่เลือก'
+    if (image !== undefined && (!isText(image?.secure_url, 500) || !isText(image?.public_id, 191))) return 'กรุณาอัปโหลดรูปแบนเนอร์'
     return null
 }
 
@@ -29,7 +32,7 @@ exports.listActive = async (req, res) => {
         const banners = await query('SELECT * FROM banner WHERE isActive = 1 ORDER BY id DESC')
         res.json(await withProduct(banners))
     } catch (error) {
-        console.log(error)
+        console.error(error)
         res.status(500).json({ message: 'Server Error' })
     }
 }
@@ -39,7 +42,7 @@ exports.listAll = async (req, res) => {
     try {
         res.json(await withProduct(await query('SELECT * FROM banner ORDER BY id DESC')))
     } catch (error) {
-        console.log(error)
+        console.error(error)
         res.status(500).json({ message: 'Server Error' })
     }
 }
@@ -59,7 +62,7 @@ exports.create = async (req, res) => {
         res.json(banner)
     } catch (error) {
         if (error.code === 'ER_NO_REFERENCED_ROW_2') return res.status(400).json({ message: 'ไม่พบสินค้าที่เลือก' })
-        console.log(error)
+        console.error(error)
         res.status(500).json({ message: 'Server Error' })
     }
 }
@@ -83,13 +86,13 @@ exports.update = async (req, res) => {
             [f.title, f.subtitle, f.productId, isActive, image.secure_url, image.public_id, id]
         )
         if (image.public_id !== old.publicId) {
-            await cloudinary.uploader.destroy(old.publicId).catch(console.log)
+            await cloudinary.uploader.destroy(old.publicId).catch(console.error)
         }
         const [banner] = await withProduct([await one('SELECT * FROM banner WHERE id = ?', [id])])
         res.json(banner)
     } catch (error) {
         if (error.code === 'ER_NO_REFERENCED_ROW_2') return res.status(400).json({ message: 'ไม่พบสินค้าที่เลือก' })
-        console.log(error)
+        console.error(error)
         res.status(500).json({ message: 'Server Error' })
     }
 }
@@ -100,10 +103,10 @@ exports.remove = async (req, res) => {
         const banner = await one('SELECT * FROM banner WHERE id = ?', [Number(req.params.id)])
         if (!banner) return res.status(404).json({ message: 'ไม่พบแบนเนอร์' })
         await query('DELETE FROM banner WHERE id = ?', [banner.id])
-        await cloudinary.uploader.destroy(banner.publicId).catch(console.log)
+        await cloudinary.uploader.destroy(banner.publicId).catch(console.error)
         res.json({ ok: true })
     } catch (error) {
-        console.log(error)
+        console.error(error)
         res.status(500).json({ message: 'Server Error' })
     }
 }

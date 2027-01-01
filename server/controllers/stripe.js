@@ -6,7 +6,7 @@ exports.payment = async (req, res) => {
     try {
         const cart = await one('SELECT * FROM cart WHERE orderedById = ? ORDER BY id DESC LIMIT 1', [req.user.id])
         if (!cart) {
-            return res.status(400).json({ message: 'Cart is Empty' })
+            return res.status(400).json({ message: 'ยังไม่มีสินค้าในตะกร้า' })
         }
 
         // หักส่วนลดคูปอง (ถ้ามี และยังใช้ได้)
@@ -29,7 +29,7 @@ exports.payment = async (req, res) => {
             coupon: publicCoupon(pricing.coupon),
         })
     } catch (error) {
-        console.log(error)
+        console.error(error)
         res.status(500).json({ message: 'Server Error' })
     }
 }

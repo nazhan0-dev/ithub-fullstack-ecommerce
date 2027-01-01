@@ -2,6 +2,7 @@
 // - ผู้ใช้: กล่องแจ้งเตือน (สถานะคำสั่งซื้อเปลี่ยน, สินค้ากลับมามีของ) + กด "แจ้งเตือนเมื่อมีของ"
 // - Admin: รายการสินค้าใกล้หมด ตามเกณฑ์ lowStockThreshold ของแต่ละสินค้า
 const { query, one, withCategoryAndImages } = require('../config/db')
+const { toId } = require('../config/validate')
 
 const STATUS_TH = {
     'Not Process': 'รอดำเนินการ',
@@ -57,7 +58,7 @@ exports.listNotifications = async (req, res) => {
         const { n } = await one('SELECT COUNT(*) AS n FROM notification WHERE userId = ? AND isRead = 0', [req.user.id])
         res.json({ notifications, unread: n })
     } catch (error) {
-        console.log(error)
+        console.error(error)
         res.status(500).json({ message: 'Server Error' })
     }
 }
@@ -67,13 +68,13 @@ exports.readNotifications = async (req, res) => {
     try {
         const id = req.body?.id
         if (id) {
-            await query('UPDATE notification SET isRead = 1 WHERE id = ? AND userId = ?', [Number(id), req.user.id])
+            await query('UPDATE notification SET isRead = 1 WHERE id = ? AND userId = ?', [toId(id), req.user.id])
         } else {
             await query('UPDATE notification SET isRead = 1 WHERE userId = ?', [req.user.id])
         }
         res.json({ ok: true })
     } catch (error) {
-        console.log(error)
+        console.error(error)
         res.status(500).json({ message: 'Server Error' })
     }
 }
@@ -84,7 +85,7 @@ exports.getRestockAlert = async (req, res) => {
         const row = await one('SELECT id FROM restockalert WHERE userId = ? AND productId = ?', [req.user.id, Number(req.params.productId)])
         res.json({ subscribed: !!row })
     } catch (error) {
-        console.log(error)
+        console.error(error)
         res.status(500).json({ message: 'Server Error' })
     }
 }
@@ -110,7 +111,7 @@ exports.setRestockAlert = async (req, res) => {
         )
         res.json({ subscribed: true })
     } catch (error) {
-        console.log(error)
+        console.error(error)
         res.status(500).json({ message: 'Server Error' })
     }
 }
@@ -126,7 +127,7 @@ exports.lowStock = async (req, res) => {
         )
         res.json(await withCategoryAndImages(products))
     } catch (error) {
-        console.log(error)
+        console.error(error)
         res.status(500).json({ message: 'Server Error' })
     }
 }

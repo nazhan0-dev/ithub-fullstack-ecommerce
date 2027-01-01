@@ -50,7 +50,7 @@ exports.authCheck = async (req, res, next) => {
         }
         next()
     } catch (error) {
-        console.log(error)
+        console.error(error)
         res.status(500).json({ message: 'Server Error' })
     }
 }
@@ -64,7 +64,7 @@ exports.adminCheck = async (req, res, next) => {
         }
         next()
     } catch (error) {
-        console.log(error)
+        console.error(error)
         res.status(500).json({ message: 'Error Admin access denied' })
     }
 }

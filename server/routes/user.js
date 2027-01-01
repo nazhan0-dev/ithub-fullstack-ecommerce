@@ -1,5 +1,8 @@
 const express = require('express')
 const router = express.Router()
+const { idParam } = require('../config/validate')
+router.param('id', idParam)
+router.param('productId', idParam)
 // import middlewares
 const {authCheck , adminCheck} = require('../middlewares/authCheck')
 // import controllers
@@ -43,9 +46,5 @@ router.post('/user/restock-alert/:productId',authCheck,setRestockAlert)
 // รายการโปรด (กดหัวใจ)
 router.get('/user/wishlist',authCheck,listWishlist)
 router.post('/user/wishlist/:productId',authCheck,setWishlist)
-
-
-
-
 
 module.exports = router

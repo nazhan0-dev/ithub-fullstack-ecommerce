@@ -11,8 +11,4 @@ router.post('/logout',logout)
 router.post('/current-user',authCheck,currentUser)
 router.post('/current-admin',authCheck,adminCheck,currentUser)
 
-
-
-
-
 module.exports = router

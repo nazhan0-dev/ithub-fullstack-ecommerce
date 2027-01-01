@@ -3,23 +3,14 @@
 // ⚠️ ฐานข้อมูลใน TEST_DATABASE_URL จะถูกลบและสร้างใหม่ทุกครั้ง (ชื่อต้องลงท้าย _test)
 const { describe, test, before, after } = require('node:test')
 const assert = require('node:assert/strict')
-const net = require('node:net')
 const Stripe = require('stripe')
-const { startFakeStripe, resetDatabase, dbQuery, createAdmin, startServer, makeClient } = require('./helpers')
+const { startFakeStripe, resetDatabase, dbQuery, createAdmin, freePort, startServer, makeClient } = require('./helpers')
 
 const DB = process.env.TEST_DATABASE_URL
 const ORIGIN = 'http://localhost:5173'
 const WEBHOOK_SECRET = 'whsec_test_secret'
 const ADMIN = { email: 'admin@ithub.test', password: 'Admin@1234' }
 const PASSWORD = 'Passw0rd!'
-
-const freePort = () =>
-    new Promise((resolve) => {
-        const s = net.createServer().listen(0, '127.0.0.1', () => {
-            const { port } = s.address()
-            s.close(() => resolve(port))
-        })
-    })
 
 const signer = Stripe('sk_test_signer')
 
