@@ -1,0 +1,154 @@
+/* แผงภาพหน้าเข้าสู่ระบบ / สมัครสมาชิก — ขนาดอิงความกว้างของแผง (cqw) */
+.aa {
+  position: relative;
+  height: 17rem;
+  overflow: hidden;
+  container-type: inline-size;
+  perspective: 900px;
+  color: #fff;
+}
+.aa.is-register {
+  height: 10.5rem;
+}
+.aa-back {
+  position: absolute;
+  z-index: 1;
+  top: 0.5rem;
+  left: 0.75rem;
+  display: flex;
+  align-items: center;
+  gap: 0.125rem;
+  padding: 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+.aa-name {
+  position: absolute;
+  top: 3.75rem;
+  left: 5.5cqw;
+  color: #ffd21f;
+  font-size: 25cqw;
+  font-weight: 800;
+  line-height: 0.84;
+  letter-spacing: -0.06em;
+  user-select: none;
+}
+.aa.is-register .aa-name {
+  top: 3.5rem;
+  font-size: 16.5cqw;
+}
+/* ตัวอักษรเลื่อนขึ้นทีละตัวจากหลังขอบบรรทัด */
+.aa-word {
+  display: block;
+  overflow: hidden;
+  padding-right: 0.06em;
+}
+.aa-word i {
+  display: inline-block;
+  font-style: normal;
+  animation: aa-rise 0.7s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  animation-delay: calc(var(--i) * 60ms + 120ms);
+}
+.aa.is-register .aa-word {
+  display: inline-block;
+  margin-right: 0.16em;
+}
+/* กรอบคงที่ + contain: สินค้าแนวตั้งหรือแนวนอนก็ไม่ล้น */
+.aa-item {
+  position: absolute;
+  top: 2.25rem;
+  right: 3cqw;
+  width: 54cqw;
+  height: 15rem;
+  perspective: 900px;
+  border-radius: 1.25rem;
+  outline-offset: -2px;
+}
+.aa-item:focus-visible {
+  outline: 2px solid #fff;
+}
+.aa-mood {
+  display: block;
+  height: 100%;
+}
+.aa-item img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: right top;
+  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform 0.25s ease-out;
+  filter: drop-shadow(0 20px 18px rgb(25 5 90 / 0.38));
+}
+.aa-product {
+  animation: aa-fade 0.35s ease-out;
+}
+.aa.is-register .aa-item {
+  top: 1rem;
+  width: 36cqw;
+  height: 9.5rem;
+}
+.aa-caption {
+  display: none;
+}
+@keyframes aa-rise {
+  from {
+    transform: translateY(105%);
+  }
+}
+@keyframes aa-fade {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@media (min-width: 768px) {
+  .aa,
+  .aa.is-register {
+    height: 100%;
+    min-height: 36rem;
+  }
+  .aa-back {
+    display: none;
+  }
+  .aa-name,
+  .aa.is-register .aa-name {
+    top: 1.25rem;
+    left: 5cqw;
+    font-size: 31cqw;
+  }
+  .aa.is-register .aa-word {
+    display: block;
+    margin-right: 0;
+  }
+  .aa-item,
+  .aa.is-register .aa-item {
+    top: 25%;
+    right: 4cqw;
+    width: 68cqw;
+    height: 56%;
+  }
+  .aa-item img {
+    object-position: right center;
+  }
+  .aa-item.is-wide img {
+    object-position: right bottom;
+  }
+  .aa-caption {
+    position: absolute;
+    right: 1.75rem;
+    bottom: 1.5rem;
+    left: 1.75rem;
+    display: block;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .aa-word i,
+  .aa-product {
+    animation: none;
+  }
+  .aa-item img {
+    transition: none;
+  }
+}
